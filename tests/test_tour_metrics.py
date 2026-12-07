@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.judge import declare, metrics, report
+from mtesc.judge import declare, metrics, report
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

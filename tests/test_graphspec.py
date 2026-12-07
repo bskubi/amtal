@@ -1,12 +1,12 @@
-"""The headway spec (template_mc.spec.graphspec) against the code: every code reference resolves, the graph is well formed
+"""The headway spec (mtesc.spec.graphspec) against the code: every code reference resolves, the graph is well formed
 and every equation check passes, for the default settings and for loaded settings (with and without a feature tree);
 and the spec builds to a page. No warnings are expected (headway check reports 0)."""
 import fake
 import headway
 
-from template_mc.spec import graphspec
+from mtesc.spec import graphspec
 
-from template_mc.io import settings
+from mtesc.io import settings
 TREE = """
 [tree]
 order = ["lineage", "blocks"]
@@ -47,6 +47,6 @@ def test_spec_of_settings(tmp_path) -> None:
 
 
 def test_build(tmp_path) -> None:
-    out = tmp_path / "template_mc.html"
+    out = tmp_path / "mtesc.html"
     headway.build(graphspec.G, str(out), strict=True, keys={"pseudogroups": 300})
     assert out.stat().st_size > 0

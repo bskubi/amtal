@@ -19,8 +19,8 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.io.reference import read_intervals
-from template_mc.regions import relabel
+from mtesc.io.reference import read_intervals
+from mtesc.regions import relabel
 
 BED = """track name=test
 chr1\t0\t100\tg1

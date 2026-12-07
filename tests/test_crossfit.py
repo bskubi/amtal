@@ -10,12 +10,12 @@ import polars as pl
 import pytest
 
 import fake
-from template_mc.method import embedding
-from template_mc import run_reader
-from template_mc import pipeline
-from template_mc.method import templates
-from template_mc.io.cells import LEARNS
-from template_mc.io.settings import Design, load
+from mtesc.method import embedding
+from mtesc import run_reader
+from mtesc import pipeline
+from mtesc.method import templates
+from mtesc.io.cells import LEARNS
+from mtesc.io.settings import Design, load
 
 
 @pytest.fixture(scope="module")

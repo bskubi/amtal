@@ -1,10 +1,10 @@
-# The template-mC environment: Python 3.12 and template-mC itself, installed in editable mode from this folder (code
+# The mTESC environment: Python 3.12 and mTESC itself, installed in editable mode from this folder (code
 # changes take effect without reinstalling), with every optional part. From this folder:
 #   mamba env create -f environment.yml          (or conda, or micromamba)
-#   mamba activate template-mc
+#   mamba activate mtesc
 # Python 3.12 or 3.13 only: pybigtools has no build for 3.14+ yet (pyproject.toml requires-python).
 # After changing this file or pyproject.toml's dependencies: mamba env update -f environment.yml
-name: template-mc
+name: mtesc
 channels:
   - conda-forge
 dependencies:

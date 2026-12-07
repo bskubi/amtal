@@ -5,7 +5,7 @@ import argparse
 import numpy as np
 import polars as pl
 
-from template_mc.regions import coverage
+from mtesc.regions import coverage
 
 BED = """track name=x
 chr1\t0\t100\tA
@@ -36,10 +36,10 @@ def test_coverage(tmp_path, capsys) -> None:
 
 
 def test_reference_npz(tmp_path) -> None:
-    """reference: a FASTA's CGs and lengths as an .npz; template-mC reads it like the FASTA; coverage then knows the
+    """reference: a FASTA's CGs and lengths as an .npz; mTESC reads it like the FASTA; coverage then knows the
     genome's size."""
-    from template_mc.io.reference import chrom_sizes, load_cgs
-    from template_mc.regions import reference_npz
+    from mtesc.io.reference import chrom_sizes, load_cgs
+    from mtesc.regions import reference_npz
     (tmp_path / "g.fa").write_text(">chr1 test\nACGTcgAA\nCGT\n>chr1_alt\nCGCG\n>chr2\nTTTTCG\n")
     reference_npz.main(argparse.Namespace(fasta=tmp_path / "g.fa", out=tmp_path / "g.npz", chromosomes=None,
                                           all_records=False))

@@ -4,8 +4,8 @@ import math
 import polars as pl
 import pytest
 
-from template_mc.judge import benchmark, report
-from template_mc.io.settings import load
+from mtesc.judge import benchmark, report
+from mtesc.io.settings import load
 from test_benchmark import benchmark_settings
 
 

@@ -1,7 +1,7 @@
-# Step 1 of gene sets, CG -> gene (every setting: src/template_mc/regions/genes.py). Run with
-#   template-mc-regions genes genes.toml
+# Step 1 of gene sets, CG -> gene (every setting: src/mtesc/regions/genes.py). Run with
+#   mtesc-regions genes genes.toml
 # then group the genes with relabel (examples/relabel.toml) on out/genes.bed.
-reference = "genome.fa.gz"                      # the same reference as the template-mc run
+reference = "genome.fa.gz"                      # the same reference as the mtesc run
 annotation = "gencode.v44.basic.annotation.gtf.gz"
 out = "genes/tss_exon_intron"
 

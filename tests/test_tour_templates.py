@@ -5,7 +5,7 @@ installed)."""
 import numpy as np
 import pytest
 
-from template_mc.method import templates
+from mtesc.method import templates
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

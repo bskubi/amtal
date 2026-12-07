@@ -6,15 +6,15 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.judge import benchmark
+from mtesc.judge import benchmark
 
-from template_mc.judge import deviations
+from mtesc.judge import deviations
 
-from template_mc.judge import declare, metrics, report
+from mtesc.judge import declare, metrics, report
 
-from template_mc import pipeline
-from template_mc.run_reader import ModelBins
-from template_mc.io.settings import load
+from mtesc import pipeline
+from mtesc.run_reader import ModelBins
+from mtesc.io.settings import load
 from test_benchmark import benchmark_settings
 import fake
 

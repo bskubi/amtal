@@ -5,9 +5,9 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.io import bed as bedfile
-from template_mc.io.reference import labels_of_cgs, read_intervals
-from template_mc.regions import cluster as C
+from mtesc.io import bed as bedfile
+from mtesc.io.reference import labels_of_cgs, read_intervals
+from mtesc.regions import cluster as C
 
 # five overlap patterns, each over its own regions (200 bp, 1 kb apart): (sets, number of regions)
 PATTERNS = [(("A",), 40), (("B",), 30), (("A", "B"), 20), (("D",), 60), (("A", "B", "C", "D"), 10)]
@@ -65,7 +65,7 @@ def test_each_overlap_pattern_is_one_cluster(tmp_path) -> None:
     names, codes = labels_of_cgs(cgs, regions)
     assert sum(int((v >= 0).sum()) for v in codes.values()) == tiles["cgs"].sum() == 160 * 20
     assert (s.out / "summary.txt").exists() and (s.out / "settings.toml").exists()
-    assert bedfile.read_comments(s.out / "regions.bed")[0].startswith("made by: template-mc-regions cluster")
+    assert bedfile.read_comments(s.out / "regions.bed")[0].startswith("made by: mtesc-regions cluster")
 
 
 def test_folder_labelled_files_and_bins(tmp_path) -> None:

@@ -3,10 +3,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc import pipeline
+from mtesc import pipeline
 
-from template_mc.io import plots
-from template_mc.io.settings import load
+from mtesc.io import plots
+from mtesc.io.settings import load
 import fake
 
 
@@ -47,7 +47,7 @@ def test_umap_colors_needs_umap(tmp_path) -> None:
 
 
 def test_kind_and_scale_can_be_chosen(tmp_path) -> None:
-    from template_mc.io.settings import UmapColor, umap_color
+    from mtesc.io.settings import UmapColor, umap_color
     assert umap_color("calls:log") == UmapColor("calls", "auto", "log")
     assert umap_color("TimePoint:categorical") == UmapColor("TimePoint", "categorical", "auto")
     assert umap_color("level:linear:continuous") == UmapColor("level", "continuous", "linear")

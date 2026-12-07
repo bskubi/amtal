@@ -4,8 +4,8 @@ import ast
 import re
 from pathlib import Path
 
-PKG = Path(__file__).resolve().parents[1] / "src" / "template_mc"
-LAYERS = {                      # top-level name under template_mc -> layer
+PKG = Path(__file__).resolve().parents[1] / "src" / "mtesc"
+LAYERS = {                      # top-level name under mtesc -> layer
     "util": 0,
     "io": 1, "regions": 1,      # reading and writing; the region builders only read and write files
     "method": 2,                # the maths
@@ -17,31 +17,31 @@ LAYERS = {                      # top-level name under template_mc -> layer
 }
 # method/ is the maths: it reads no files and knows no stages. From the package it may import its own modules,
 # util.numerics, and these names only (plain records, a column name, pure helpers):
-METHOD_MAY_IMPORT = {"template_mc.io.settings": {"Design", "Tree"}, "template_mc.io.cells": {"LEARNS"},
-                     "template_mc.io.reference": {"PerCG", "labels_of_cgs"}}
+METHOD_MAY_IMPORT = {"mtesc.io.settings": {"Design", "Tree"}, "mtesc.io.cells": {"LEARNS"},
+                     "mtesc.io.reference": {"PerCG", "labels_of_cgs"}}
 # ... and, until the passes over bins and cells share one helper, the worker pool in these two modules
 METHOD_USES_WORKERS = {"templates.py", "embedding.py"}
 METHOD_NOT = {"h5py", "pathlib", "os", "shutil", "json", "tomllib"}    # no files, no folders
 
 
 def layer_of(module: str) -> int:
-    """The layer of a dotted module path under template_mc (e.g. template_mc.judge.metrics -> 4)."""
-    top = module.split(".")[1] if module.startswith("template_mc.") else module
+    """The layer of a dotted module path under mtesc (e.g. mtesc.judge.metrics -> 4)."""
+    top = module.split(".")[1] if module.startswith("mtesc.") else module
     assert top in LAYERS, f"{module}: no layer for {top!r}; add it to LAYERS and ARCHITECTURE.md"
     return LAYERS[top]
 
 
 def imports(path: Path) -> list[str]:
-    """The template_mc modules a file imports (from X import y: X.y when y is a module, else X)."""
+    """The mtesc modules a file imports (from X import y: X.y when y is a module, else X)."""
     out = []
     for node in ast.walk(ast.parse(path.read_text())):
-        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("template_mc"):
-            if node.module == "template_mc":
-                out += [f"template_mc.{a.name}" for a in node.names]
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("mtesc"):
+            if node.module == "mtesc":
+                out += [f"mtesc.{a.name}" for a in node.names]
             else:
                 out.append(node.module)
         elif isinstance(node, ast.Import):
-            out += [a.name for a in node.names if a.name.startswith("template_mc.")]
+            out += [a.name for a in node.names if a.name.startswith("mtesc.")]
     return out
 
 
@@ -51,10 +51,10 @@ def test_every_module_has_a_layer_and_imports_none_above_it() -> None:
         rel = path.relative_to(PKG).with_suffix("")
         if rel.parts == ("__init__",):
             continue
-        name = "template_mc." + ".".join(p for p in rel.parts if p != "__init__")
+        name = "mtesc." + ".".join(p for p in rel.parts if p != "__init__")
         mine = layer_of(name)
         for imported in imports(path):
-            if imported != "template_mc" and layer_of(imported) > mine:
+            if imported != "mtesc" and layer_of(imported) > mine:
                 upward.append(f"{name} (layer {mine}) imports {imported} (layer {layer_of(imported)})")
     assert not upward, "\n".join(upward)
 
@@ -78,9 +78,9 @@ def test_method_is_maths_only() -> None:
             for name in names:
                 if name.split(".")[0] in METHOD_NOT:
                     bad.append(f"{path.name} imports {name}")
-                if not name.startswith("template_mc") or name.startswith(("template_mc.method", "template_mc.util.numerics")):
+                if not name.startswith("mtesc") or name.startswith(("mtesc.method", "mtesc.util.numerics")):
                     continue
-                if name == "template_mc.util.workers" or (name == "template_mc.util" and path.name in METHOD_USES_WORKERS):
+                if name == "mtesc.util.workers" or (name == "mtesc.util" and path.name in METHOD_USES_WORKERS):
                     if path.name not in METHOD_USES_WORKERS:
                         bad.append(f"{path.name} imports the worker pool")
                     continue

@@ -5,8 +5,8 @@ still happens (it is skipped if the testlens_tour package is not installed)."""
 import numpy as np
 import pytest
 
-from template_mc.method import templates
-from template_mc.util.numerics import sigmoid
+from mtesc.method import templates
+from mtesc.util.numerics import sigmoid
 
 from test_tour_templates import BINS, made_up_profiles
 

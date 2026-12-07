@@ -8,13 +8,13 @@ import polars as pl
 import pytest
 
 import fake
-from template_mc.calls import amethyst
-from template_mc.calls import cache
-from template_mc import pipeline, stages
-from template_mc.method import windows
-from template_mc.io import cells as C
-from template_mc.io.reference import labels_of_cgs, read_intervals
-from template_mc.io.settings import Settings, load
+from mtesc.calls import amethyst
+from mtesc.calls import cache
+from mtesc import pipeline, stages
+from mtesc.method import windows
+from mtesc.io import cells as C
+from mtesc.io.reference import labels_of_cgs, read_intervals
+from mtesc.io.settings import Settings, load
 
 
 def test_breaks_by_hand() -> None:

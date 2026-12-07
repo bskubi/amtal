@@ -6,7 +6,7 @@ import h5py
 import numpy as np
 import pytest
 
-from template_mc.calls import amethyst, cache
+from mtesc.calls import amethyst, cache
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

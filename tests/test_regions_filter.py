@@ -6,8 +6,8 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.io.reference import read_intervals
-from template_mc.regions import filter as region_filter
+from mtesc.io.reference import read_intervals
+from mtesc.regions import filter as region_filter
 
 BED = """chr1\t0\t100\tP1
 chr1\t200\t300\tP2

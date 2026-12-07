@@ -6,14 +6,14 @@ import polars as pl
 import pytest
 
 headway = pytest.importorskip("headway")
-pytest.importorskip("template_mc.spec.graphspec")
+pytest.importorskip("mtesc.spec.graphspec")
 
 from headway.atlas import Atlas  # noqa: E402
 
-from template_mc.judge import benchmark
+from mtesc.judge import benchmark
 
-from template_mc.explore import atlas  # noqa: E402
-from template_mc.io.settings import load  # noqa: E402
+from mtesc.explore import atlas  # noqa: E402
+from mtesc.io.settings import load  # noqa: E402
 from test_benchmark import benchmark_settings  # noqa: E402
 
 SWEEP = """

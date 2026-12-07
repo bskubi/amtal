@@ -1,4 +1,4 @@
-"""A tour of the combine builder (regions/combine.py, template-mc-regions combine): several labelled BED files joined
+"""A tour of the combine builder (regions/combine.py, mtesc-regions combine): several labelled BED files joined
 into one tree source, file by file, by the rules first and combine. Start it with TestLens's "Start tour"; under plain
 pytest it checks that every step still happens (it is skipped if the testlens_tour package is not installed)."""
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from template_mc.regions import combine
+from mtesc.regions import combine
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

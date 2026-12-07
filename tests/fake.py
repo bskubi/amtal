@@ -1,6 +1,6 @@
 """A small fake atlas on disk, in the real layout:
 amethyst h5 files per well (/CG/<cell>/1: chr, pos, c, t), the reference CGs (.npz), a region-set BED of 20 kb
-tiles, lineage labels, a cells table (cells_mt.tsv) and a settings file (template_mc.toml).
+tiles, lineage labels, a cells table (cells_mt.tsv) and a settings file (mtesc.toml).
 
 Two lineages of two subtypes each, on four chromosomes. On every chromosome a third of the 10 kb regions tell the
 lineages apart (90% against 10% methylated), a sixth the subtypes (80% against 30%); elsewhere 70%. Each cell covers
@@ -20,7 +20,7 @@ CGS = 6_000
 
 
 def make(folder: Path, n_cells: int = 576, seed: int = 0) -> Path:
-    """Writes the fake atlas into folder; returns template-mC's settings file."""
+    """Writes the fake atlas into folder; returns mTESC's settings file."""
     folder = Path(folder)
     rng = np.random.default_rng(seed)
     cgs = {c: np.sort(rng.choice(LENGTH // 2, CGS, replace=False)) * 2 for c in CHROMS}
@@ -72,7 +72,7 @@ def make(folder: Path, n_cells: int = 576, seed: int = 0) -> Path:
         for c in CHROMS:
             for a in range(0, LENGTH, 20_000):
                 bed.write(f"{c}\t{a}\t{a + 20_000}\tw{c}_{a}\n")
-    settings = folder / "template_mc.toml"
+    settings = folder / "mtesc.toml"
     settings.write_text(SETTINGS)
     return settings
 

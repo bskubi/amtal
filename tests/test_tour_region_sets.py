@@ -6,10 +6,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.io.cells import LEARNS
-from template_mc.io.settings import Design
-from template_mc.method import embedding
-from template_mc.util.numerics import logit, sigmoid
+from mtesc.io.cells import LEARNS
+from mtesc.io.settings import Design
+from mtesc.method import embedding
+from mtesc.util.numerics import logit, sigmoid
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart
