@@ -57,7 +57,6 @@ Writes in DIR (default <runs>/<name>/attribution/<chunks name>): dataset.tsv, cl
 shares), check.txt (the decomposition's error against the run), contributions.npy (cells x chunks x templates: z_B),
 coords_by_chunk.npy (chunks x cells x axes: x_B), calls_by_chunk.npy, clusters.png and clusters_caption.txt.
 """
-import time
 from pathlib import Path
 
 import numpy as np
@@ -77,8 +76,7 @@ from template_mc.run_reader import FinishedRun, ModelBins
 from template_mc.util.numerics import sigmoid
 from template_mc.io.settings import Settings
 
-CELLS_PER_TASK = 50
-CELLS_PER_LOG = 2000
+CELLS_PER_TASK = 50          # cells per task of the pass over the cells (contributions)
 
 
 # ---- chunks ---------------------------------------------------------------------------------------------------------
@@ -154,12 +152,7 @@ def contributions(run: FinishedRun, chunk: NDArray[np.int64], n_chunks: int, row
     state = {"calls": run.calls, "fold": run.fold, "models": run.models, "levels": run.levels, "chunk": chunk,
              "n_chunks": n_chunks, "rows": rows, "out": W.Writable(str(out / "contributions.npy")),
              "ncalls": W.Writable(str(out / "calls_by_chunk.npy"))}
-    t0 = time.time()
-    with W.Workers(run.s.run.workers, state) as pool:
-        for a in range(0, len(rows), CELLS_PER_LOG):
-            b = min(a + CELLS_PER_LOG, len(rows))
-            pool.map(_attribute_cells, [(x, min(x + CELLS_PER_TASK, b)) for x in range(a, b, CELLS_PER_TASK)])
-            log(f"  attribute: {W.progress(b, len(rows), t0)}")
+    W.map_chunks(_attribute_cells, len(rows), CELLS_PER_TASK, run.s.run.workers, state, log, "attribute")
     return np.load(out / "contributions.npy", mmap_mode="r"), np.load(out / "calls_by_chunk.npy")
 
 

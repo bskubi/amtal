@@ -187,3 +187,18 @@ class Workers:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+
+def map_chunks(fn: Callable, n: int, size: int, workers: int, state: dict[str, Any], log=None, what: str = "",
+               every: int = 40) -> list:
+    """fn(a, b) for consecutive chunks [a, b) of `size` items out of n, on `workers` processes sharing `state` (read
+    by fn from STATE); the results in order. With log, a progress line after every `every` chunks (what: the name
+    the lines start with)."""
+    spans = [(a, min(a + size, n)) for a in range(0, n, size)]
+    out, t0 = [], time.time()
+    with Workers(workers, state) as pool:
+        for k in range(0, len(spans), every):
+            out += pool.map(fn, spans[k:k + every])
+            if log is not None:
+                log(f"  {what}: {progress(spans[min(k + every, len(spans)) - 1][1], n, t0)}")
+    return out

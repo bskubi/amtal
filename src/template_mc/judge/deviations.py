@@ -55,7 +55,6 @@ region_cgs by the CGs of the bins that stick out of the regions, below it by CGs
 call under the label included).
 """
 import re
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -74,8 +73,7 @@ from template_mc.util.numerics import ranges, sigmoid
 from template_mc.io.settings import Settings
 
 ALL = "all"
-CELLS_PER_TASK = 100
-CELLS_PER_LOG = 4000
+CELLS_PER_TASK = 100         # cells per task of the pass over the cells (cell_sums)
 
 
 def safe(name: str) -> str:
@@ -212,12 +210,7 @@ def cell_sums(run: run_reader.FinishedRun, rows: NDArray[np.int64], indptr, indi
     sums.flush()
     state = {"calls": run.calls, "fold": run.fold, "models": run.models, "levels": run.levels, "rows": rows,
              "indptr": indptr, "indices": indices, "n_cols": n_cols, "out": W.Writable(str(out / "sums.npy"))}
-    t0 = time.time()
-    with W.Workers(run.s.run.workers, state) as pool:
-        for a in range(0, len(rows), CELLS_PER_LOG):
-            b = min(a + CELLS_PER_LOG, len(rows))
-            pool.map(_cell_sums, [(x, min(x + CELLS_PER_TASK, b)) for x in range(a, b, CELLS_PER_TASK)])
-            log(f"  deviations: {W.progress(b, len(rows), t0)}")
+    W.map_chunks(_cell_sums, len(rows), CELLS_PER_TASK, run.s.run.workers, state, log, "deviations")
     sums = np.load(out / "sums.npy")
     (out / "sums.npy").unlink()
     return sums

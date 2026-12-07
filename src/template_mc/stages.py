@@ -49,9 +49,8 @@ from template_mc.util import workers
 
 STAGES: dict[str, Stage] = {}                                           # filled by the declarations below, in order
 SCORED, NO_CALLS, NOT_SAMPLED = "scored", "no calls", "not sampled"     # a cell's status in stage coefficients
-BATCH = 256              # stage coefficients: cells per batch, with a progress line after each batch
-SPAN = 16                # cells per task within a batch: few enough that tasks spread over the workers, enough that
-#                          each task's overhead (sending its results back) is small
+SPAN = 16                # stage coefficients: cells per task: few enough that tasks spread over the workers,
+#                          enough that each task's overhead (sending its results back) is small
 
 
 # ---- what the stages share -------------------------------------------------------------------------------------------
@@ -547,19 +546,11 @@ def _sum_pseudogroup(f: int, k: int) -> None:
 
 
 def score_cells(env: Env, counts: cache.Calls, models: list[method.templates.Model], fold: NDArray[np.int64]) -> list[tuple]:
-    """Every cell's (coefficients, level, status, calls, covered bins), each on the model of the other fold, a batch
-    of cells at a time over the workers."""
-    k = models[0].loadings.shape[1]
-    state = {"calls": counts, "fold": fold, "models": models, "k": k, "used": env.used}
-    out, t0 = [], time.time()
-    with workers.Workers(env.workers, state) as pool:
-        batch = max(BATCH, SPAN * 4 * env.workers)           # enough spans to keep every worker busy
-        for a in range(0, counts.n_cells, batch):
-            b = min(a + batch, counts.n_cells)
-            for part in pool.map(_score_span, [(x, min(x + SPAN, b)) for x in range(a, b, SPAN)]):
-                out += part
-            env.log(f"  coefficients: {workers.progress(b, counts.n_cells, t0)}")
-    return out
+    """Every cell's (coefficients, level, status, calls, covered bins), each on the model of the other fold."""
+    state = {"calls": counts, "fold": fold, "models": models, "k": models[0].loadings.shape[1], "used": env.used}
+    parts = workers.map_chunks(_score_span, counts.n_cells, SPAN, env.workers, state, env.log, "coefficients",
+                               every=max(16, 4 * env.workers))        # enough spans to keep every worker busy
+    return [r for part in parts for r in part]
 
 
 def _score(i: int) -> tuple:
