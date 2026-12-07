@@ -81,6 +81,7 @@ To watch a stage work rather than read it, take its tour (README, "Tours of the 
 | `io/plots.py` | UMAP plots of a run's cells |
 | `io/browser.py` | the feature tree written for genome browsers (bigBed tracks, track hub, IGV session) |
 | `regions/cli.py` | the `template-mc-regions` command line |
+| `regions/builder.py` | what every builder does the same way: reading its settings, writing its tables and summary |
 | `regions/genes.py` | builder genes: every CG linked to one gene |
 | `regions/relabel.py` | builder relabel: new labels through a mapping table |
 | `regions/filter.py` | builder filter: keep or exclude regions by label |

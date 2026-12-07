@@ -54,9 +54,6 @@ Outputs (in out):
                         more than half the tiles' CGs (a catch-all: try more clusters or fewer, broader sets)
   settings.toml         a copy of the settings
 """
-import dataclasses
-import shutil
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -66,10 +63,10 @@ import polars as pl
 from numpy.typing import NDArray
 from scipy import sparse
 
+from template_mc.regions import builder
 from template_mc.io import bed as bedfile
 from template_mc.io.reference import load_cgs
 from template_mc.regions.coverage import count_cgs
-from template_mc.io.settings import read_section
 
 PEAK_SUFFIXES = (".bed", ".narrowPeak", ".broadPeak")
 SCALE = 1e4                  # Signac's TF-IDF scale factor
@@ -97,9 +94,7 @@ class Settings:
 
 def load(path: Path) -> Settings:
     """The builder's settings file, read (settings.read_section) and checked."""
-    path = Path(path)
-    s = read_section(tomllib.loads(path.read_text()), Settings, str(path), path.resolve().parent, internal=("path",))
-    s = dataclasses.replace(s, path=path, chromosomes=s.chromosomes or None)     # [] means the default
+    s = builder.read_settings(path, Settings)
     assert s.files or s.folder or s.labelled_files, f"{path}: give peak files (files, folder and/or labelled_files)"
     assert s.tiles in ("peaks", "bins"), f"{path}: tiles is peaks or bins"
     assert s.tile_bp > 0 and s.min_overlap_bp > 0, f"{path}: tile_bp and min_overlap_bp must be positive"
@@ -356,13 +351,6 @@ def build(s: Settings, say=print) -> dict:
         inputs |= {f"folder {p.name}": p for p in sorted(s.folder.iterdir()) if _is_peak_file(p)}
     bedfile.write(s.out / "regions.bed", tiles,
                   bedfile.provenance("template-mc-regions cluster", s, {**inputs, "reference": s.reference}))
-    table.write_csv(s.out / "clusters.tsv", separator="\t")
-    pl.DataFrame(long).write_csv(s.out / "cluster_sets.tsv", separator="\t")
-    pl.DataFrame(set_rows).write_csv(s.out / "sets.tsv", separator="\t")
-    (s.out / "summary.txt").write_text("\n".join(report) + "\n")
-    if s.path is not None:
-        shutil.copyfile(s.path, s.out / "settings.toml")
-    for line in report:
-        say(line)
-    say(f"wrote {s.out}")
+    builder.finish(s, report, say, {"clusters": table, "cluster_sets": pl.DataFrame(long),
+                                    "sets": pl.DataFrame(set_rows)})
     return {"regions": tiles, "clusters": table}

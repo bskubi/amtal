@@ -69,9 +69,7 @@ Outputs (in out):
 Both BED files label exactly the same CGs: runs of adjacent reference CGs with one label, from the first CG's C to the
 last CG's G.
 """
-import dataclasses
 import shutil
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -79,6 +77,7 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
+from template_mc.regions import builder
 from template_mc.io import bed
 from template_mc.io.reference import PerCG, load_cgs
 from template_mc.regions import annotation
@@ -121,10 +120,9 @@ def load(path: Path) -> Settings:
     """The builder's settings file, read (settings.read_section) and checked."""
     path = Path(path)
     here = path.resolve().parent
-    s = read_section(tomllib.loads(path.read_text()), Settings, str(path), here, internal=("path",), convert={
+    s = builder.read_settings(path, Settings, {
         "genes": lambda t: read_section(t, Genes, f"{path} [genes]", here),
         "features": lambda t: read_section(t, Features, f"{path} [features]", here)})
-    s = dataclasses.replace(s, path=path, chromosomes=s.chromosomes or None)     # [] means the default
     f = s.features
     bad = [x for x in f.use if x not in FEATURES]
     assert not bad, f"{path}: unknown features {bad}; choose from {list(FEATURES)}"

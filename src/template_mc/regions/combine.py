@@ -28,9 +28,6 @@ Outputs (in out):
   summary.txt    the inputs, labels and CGs labelled (also printed)
   settings.toml  a copy of the settings
 """
-import dataclasses
-import shutil
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -39,6 +36,7 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
+from template_mc.regions import builder
 from template_mc.io import bed as bedfile
 from template_mc.io.reference import PerCG, labels_of_cgs, load_cgs, read_intervals
 from template_mc.io.settings import read_section
@@ -82,11 +80,10 @@ def load(path: Path) -> Settings:
     def partitions(value: Any) -> tuple[Partition, ...]:
         assert isinstance(value, list) and value, f"{where}: a list of one or more files"
         return tuple(partition(x) for x in value)
-    s = read_section(tomllib.loads(path.read_text()), Settings, str(path), here, internal=("path",),
-                     convert={"partitions": partitions})
+    s = builder.read_settings(path, Settings, {"partitions": partitions})
     names = [p.name for p in s.partitions]
     assert len(set(names)) == len(names), f"{where}: two partitions with the same name"
-    return dataclasses.replace(s, path=path, chromosomes=s.chromosomes or None)     # [] means the default
+    return s
 
 
 def combine(cgs: PerCG, partitions: tuple[Partition, ...]) -> tuple[list[str], NDArray[np.int64]]:
@@ -135,11 +132,5 @@ def build(s: Settings, say=print) -> dict:
                   bedfile.provenance("template-mc-regions combine", s,
                                      {**{f"partition {p.name}": p.file for p in s.partitions},
                                       "reference": s.reference}))
-    table.write_csv(s.out / "labels.tsv", separator="\t")
-    (s.out / "summary.txt").write_text("\n".join(report) + "\n")
-    if s.path is not None:
-        shutil.copyfile(s.path, s.out / "settings.toml")
-    for line in report:
-        say(line)
-    say(f"wrote {s.out}")
+    builder.finish(s, report, say, {"labels": table})
     return {"labels": table, "regions": runs}

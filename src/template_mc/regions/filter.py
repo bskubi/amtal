@@ -26,9 +26,6 @@ Outputs (in out):
   summary.txt    what was named, found, kept and removed (also printed)
   settings.toml  a copy of the settings
 """
-import dataclasses
-import shutil
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,7 +34,7 @@ import polars as pl
 from template_mc.io import bed as bedfile
 from template_mc.io.reference import load_cgs
 from template_mc.regions.coverage import count_cgs
-from template_mc.io.settings import read_section
+from template_mc.regions import builder
 
 
 @dataclass(frozen=True)
@@ -55,13 +52,10 @@ class Settings:
 
 def load(path: Path) -> Settings:
     """The builder's settings file, read (settings.read_section) and checked."""
-    path = Path(path)
-    s = read_section(tomllib.loads(path.read_text()), Settings, str(path), path.resolve().parent, internal=("path",))
-    s = dataclasses.replace(s, path=path, chromosomes=s.chromosomes or None)     # [] means the default
+    s = builder.read_settings(path, Settings)
     assert s.action in ("keep", "exclude"), f"{path}: action is keep or exclude"
     assert s.labels or s.labels_file, f"{path}: name the labels with labels and/or labels_file"
     assert not s.labels_column or s.labels_file, f"{path}: labels_column needs labels_file"
-    assert s.chromosomes is None or s.reference, f"{path}: chromosomes needs a reference"
     return s
 
 
@@ -129,11 +123,5 @@ def build(s: Settings, say=print) -> dict:
     bedfile.write(s.out / "regions.bed", kept,
                   bedfile.provenance("template-mc-regions filter", s,
                                      {"bed": s.bed, "labels_file": s.labels_file, "reference": s.reference}))
-    labels.sort("kept", "bp", descending=True).write_csv(s.out / "labels.tsv", separator="\t")
-    (s.out / "summary.txt").write_text("\n".join(report) + "\n")
-    if s.path is not None:
-        shutil.copyfile(s.path, s.out / "settings.toml")
-    for line in report:
-        say(line)
-    say(f"wrote {s.out}")
+    builder.finish(s, report, say, {"labels": labels.sort("kept", "bp", descending=True)})
     return {"regions": kept, "labels": labels}

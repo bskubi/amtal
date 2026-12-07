@@ -96,17 +96,15 @@ Outputs (in out):
   summary.txt     what each step read, selected, matched and dropped (also printed)
   settings.toml   a copy of the settings
 """
-import dataclasses
 import gzip
 import math
-import shutil
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 
+from template_mc.regions import builder
 from template_mc.io import bed
 from template_mc.io.reference import PerCG, load_cgs
 from template_mc.regions import genes as genes_builder
@@ -172,12 +170,11 @@ def load(path: Path) -> Settings:
     """The builder's settings file, read (settings.read_section) and checked."""
     path = Path(path)
     here = path.resolve().parent
-    s = read_section(tomllib.loads(path.read_text()), Settings, str(path), here, internal=("path",), convert={
+    s = builder.read_settings(path, Settings, {
         "markers": lambda t: read_section(t, Markers, f"{path} [markers]", here),
         "names": lambda t: read_section(t, Names, f"{path} [names]", here),
         "genes": lambda t: read_section(t, Genes, f"{path} [genes]", here),
         "body": lambda t: read_section(t, Body, f"{path} [body]", here)})
-    s = dataclasses.replace(s, path=path, chromosomes=s.chromosomes or None)     # [] means the default
     m = s.markers
     assert m.format in FORMATS, f"{path}: [markers] format is one of {list(FORMATS)}"
     assert m.top >= 0 and m.min_genes >= 1, f"{path}: [markers] top is at least 0 and min_genes at least 1"
@@ -454,13 +451,5 @@ def build(s: Settings, say=print) -> dict:
               + ["labels: sets of marker genes (gene bodies; labels may overlap)"])
     first = ["set", "name", "label", "gene_id", "chrom", "strand", "start", "end"]
     markers = matched.select(*first, *[c for c in matched.columns if c not in first]).sort("set", "chrom", "start")
-    markers.write_csv(s.out / "markers.tsv", separator="\t")
-    unmatched.write_csv(s.out / "unmatched.tsv", separator="\t")
-    labels.write_csv(s.out / "labels.tsv", separator="\t")
-    (s.out / "summary.txt").write_text("\n".join(report) + "\n")
-    if s.path is not None:
-        shutil.copyfile(s.path, s.out / "settings.toml")
-    for line in report:
-        say(line)
-    say(f"wrote {s.out}")
+    builder.finish(s, report, say, {"markers": markers, "unmatched": unmatched, "labels": labels})
     return {"regions": regions, "markers": markers, "labels": labels}

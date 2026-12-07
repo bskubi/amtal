@@ -41,9 +41,6 @@ Outputs (in out):
   summary.txt    what each step kept, mapped, merged and dropped (also printed)
   settings.toml  a copy of the settings
 """
-import dataclasses
-import shutil
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,7 +49,7 @@ import polars as pl
 
 from template_mc.io import bed as bedfile
 from template_mc.io.reference import labels_of_cgs, load_cgs
-from template_mc.io.settings import read_section
+from template_mc.regions import builder
 
 
 @dataclass(frozen=True)
@@ -73,13 +70,10 @@ class Settings:
 
 def load(path: Path) -> Settings:
     """The builder's settings file, read (settings.read_section) and checked."""
-    path = Path(path)
-    s = read_section(tomllib.loads(path.read_text()), Settings, str(path), path.resolve().parent, internal=("path",))
-    s = dataclasses.replace(s, path=path, chromosomes=s.chromosomes or None)     # [] means the default
+    s = builder.read_settings(path, Settings)
     assert s.several in ("error", "first", "drop"), f"{path}: several is error, first or drop"
     assert s.unmapped in ("drop", "keep", "label"), f"{path}: unmapped is drop, keep or label"
     assert s.overlaps in ("error", "drop"), f"{path}: overlaps is error or drop"
-    assert s.chromosomes is None or s.reference, f"{path}: chromosomes needs a reference"
     return s
 
 
@@ -208,11 +202,5 @@ def build(s: Settings, say=print) -> dict:
     bedfile.write(s.out / "regions.bed", merged.sort("chrom", "start"),
                   bedfile.provenance("template-mc-regions relabel", s,
                                      {"bed": s.bed, "mapping": s.mapping, "reference": s.reference}))
-    labels.write_csv(s.out / "labels.tsv", separator="\t")
-    (s.out / "summary.txt").write_text("\n".join(report) + "\n")
-    if s.path is not None:
-        shutil.copyfile(s.path, s.out / "settings.toml")
-    for line in report:
-        say(line)
-    say(f"wrote {s.out}")
+    builder.finish(s, report, say, {"labels": labels})
     return {"regions": merged, "labels": labels}
