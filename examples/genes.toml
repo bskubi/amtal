@@ -1,0 +1,17 @@
+# Step 1 of gene sets, CG -> gene (every setting: src/template_mc/regions/genes.py). Run with
+#   template-mc-regions genes genes.toml
+# then group the genes with relabel (examples/relabel.toml) on out/genes.bed.
+reference = "genome.fa.gz"                      # the same reference as the template-mc run
+annotation = "gencode.v44.basic.annotation.gtf.gz"
+out = "genes/tss_exon_intron"
+
+[genes]
+label = "gene_name"                             # the names the relabel mapping uses
+biotypes = ["protein_coding"]
+transcript_tag = "Ensembl_canonical"            # "" for every transcript
+
+[features]
+use = ["tss", "exon", "intron"]                 # or ["tss", "gene body", "distal"], ...
+tss_upstream = 5000
+tss_downstream = 1000
+distal_max = 1000000

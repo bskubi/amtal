@@ -1,0 +1,8 @@
+# Only some gene programs of a relabelled genes.bed (every setting: src/template_mc/regions/filter.py). Run with
+#   template-mc-regions filter filter.toml
+bed = "programs/tss_exon_intron/regions.bed"
+out = "programs/tss_exon_intron_immune"
+action = "keep"                      # or "exclude"
+labels = ["T", "B", "NK", "monocyte"]
+labels_file = ""                     # or a file of names (with labels_column for a column of a table)
+reference = "genome.fa.gz"           # optional: CGs per label in labels.tsv

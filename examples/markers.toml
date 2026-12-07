@@ -1,0 +1,25 @@
+# Cell types' marker genes as gene bodies labelled by cell type, for [benchmark] deviations (every setting:
+# src/template_mc/regions/markers.py). Run with
+#   template-mc-regions markers markers.toml
+# then list out/regions.bed in the run's [benchmark] deviations.
+reference = "genome.fa.gz"                      # the same reference as the template-mc run
+annotation = "gencode.vM33.basic.annotation.gtf.gz"
+out = "markers/celltypes"
+
+[markers]
+file = "seurat_markers.csv"                     # FindAllMarkers output; scanpy, GMT or a table also work
+format = "auto"
+max_padj = 0.05
+min_log2fc = 1.0
+top = 100                                       # per cell type, by log2 fold change, among matched genes
+min_genes = 5
+
+[names]
+match = "gene_name"
+# mapping = "symbols_to_gencode.tsv"            # marker-file name -> annotation gene name, where they differ
+
+[genes]
+biotypes = ["protein_coding"]
+
+[body]
+skip_tss_bp = 0                                 # e.g. 2000 to leave out the low-methylation start of each gene

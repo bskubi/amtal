@@ -1,0 +1,31 @@
+# An example run (every setting: README.md, "Settings"). Cells come from several samples processed on several
+# plates in two batches; plate effects are removed, differences between timepoints kept.
+[data]
+cells = "cells.tsv"                  # columns: h5, dataset, split, fold, timepoint, plate, batch, ...
+reference = "genome.fa.gz"
+region_sets = "region_sets.bed"      # or build them with a [tree] section
+
+[design]
+split = "split"
+keep = ["timepoint"]
+remove = ["plate"]
+fit_within = "batch"
+fold = "fold"                        # 0 or 1 per cell, e.g. alternating by well
+
+[method]                             # the defaults
+pseudogroups = 300
+agreement_min = 0.15
+agreement_power = 0.75
+ridge = 1.0
+region_set_pcs = 30
+max_templates = 400
+
+[outputs]                            # made from the finished embedding, not part of it
+clusters = 100
+
+[run]
+store = "store"
+runs = "runs"
+name = "example"
+seed = 0
+workers = 16

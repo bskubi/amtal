@@ -1,0 +1,10 @@
+# Step 2 of gene sets, gene -> program: the genes of genes.bed (examples/genes.toml) relabelled by program (every
+# setting: src/template_mc/regions/relabel.py). Run with
+#   template-mc-regions relabel relabel.toml
+# then name out/regions.bed as a partition in the run's [tree].
+bed = "genes/tss_exon_intron/genes.bed"   # CGs labelled by gene name
+mapping = "gene_programs.tsv"             # columns gene, program (with a header)
+out = "programs/tss_exon_intron"
+several = "first"                         # a gene in several programs: its first row
+unmapped = "drop"                         # genes in no program: unlabelled
+reference = "genome.fa.gz"                # optional: CGs per program in labels.tsv
