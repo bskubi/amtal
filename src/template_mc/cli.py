@@ -57,11 +57,11 @@ def cmd_status(s: Settings, a: argparse.Namespace, log) -> None:
 
 def stage_keys(runs: Path) -> set[str]:
     """The store keys something in the runs folder refers to, which clean keeps: every run folder's stages
-    (<run>/run.json), every plain sweep's variants (<name>__sweep/sweep.json), every --trees-only sweep's trees
+    (<run>/run.json) and judging (<run>/benchmarks*/judged.json), every plain sweep's variants (<name>__sweep/sweep.json), every --trees-only sweep's trees
     (<name>__sweep/trees.json) and every tree whose browser files are in a run folder (<run>/tree/tree_key.txt,
     written by template-mc tree and by --trees-only; a tree exported with tree --out elsewhere is not seen)."""
     keep = set()
-    for f in runs.glob("*/run.json"):
+    for f in [*runs.glob("*/run.json"), *runs.glob("*/benchmarks*/judged.json")]:
         keep |= set(json.loads(f.read_text())["stages"].values())
     for f in [*runs.glob("*/sweep.json"), *runs.glob("*/trees.json")]:
         for v in json.loads(f.read_text())["variants"].values():

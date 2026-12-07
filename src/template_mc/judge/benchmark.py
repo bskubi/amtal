@@ -37,8 +37,9 @@ Judging one run (judge_folder), into <run>/benchmarks/ (benchmarks_holdout/ for 
      ([benchmark] regions_should, regions_shouldnt, regions; attribute.region_embeddings) and deviations
      ([benchmark] deviations; deviations.py), as far as the metrics need them
   4. every metric on the run (judging.judge_run)
-  Writes benchmarks.tsv (the metrics' rows, then the scripts' rows), cells.tsv (the cells judged) and judged.json
-  (what the judging was made from: judged_up_to_date).
+  Writes benchmarks.tsv (the metrics' rows, then the scripts' rows) and cells.tsv (the cells judged). Steps 2 to 4
+  are in the checkpoint store, each made once per key (stored): judging a run again finds them, and a changed BED
+  file, script, twin or cells table makes what depends on it again. judged.json lists the store keys used.
 
 Outputs of template-mc benchmark, rewritten after every run: runs/<name>__benchmarks/. A summary that cannot be
 written yet (no run judged so far; categories.tsv while the base is not judged) is removed rather than left from an
@@ -74,6 +75,8 @@ from template_mc.judge import declare, report
 from template_mc import pipeline
 from template_mc.judge.report import COLUMNS, SCHEMA
 from template_mc.io.settings import Settings
+from template_mc.io.store import Node, Store, file_fingerprint
+from template_mc.util.resources import Monitor
 
 SCRIPT_COLUMNS = ["benchmark", "metric", "value", "n", "note"]     # required of a script; category and target optional
 
@@ -337,87 +340,132 @@ def run_scripts(s: Settings, folder: Path, out: Path, twins: dict[str, tuple[Pat
     return tables
 
 
-@dataclasses.dataclass
-class EngineInputs:
-    """What the metrics need beyond the run's own cells.tsv; None where not asked for or not made."""
-    half_cells: Path | None = None              # split_cells<tag>/half_cells.tsv
-    regions: dict | None = None                 # {region file: cells x axes} (attribute.region_embeddings)
-    deviations: Path | None = None              # deviations/deviations.tsv
+# The judging goes through the checkpoint store like the method's stages (io/store.py): each of these is made once
+# per key and found again by every later judging of a run that shares it.
+#   split_cells   half_cells.py, from the run's stages up to the embedding
+#   regions       the run decomposed by region file (attribute.py), from the same stages and the clusters
+#   deviations    deviations.py, from the stages up to the coefficients: runs that share their templates (a sweep's
+#                 fast variants) share them
+#   judged        the metric rows, the scripts' rows and the record of the cells, from all of the above, the twins'
+#                 embeddings, the [benchmark] settings and the cells table
+JUDGING_VERSION = 1          # raised when a change to the judging code changes what it writes
 
 
-def engine_inputs(s: Settings, folder: Path, decls: list[dict], tag: str = "", log=print) -> EngineInputs:
-    """The split cells, region embeddings and deviations the metrics need, each made here. One that fails is logged
-    and left out: its metrics are then "not available"."""
-    b, got = s.benchmark, EngineInputs()
+def stored(s: Settings, name: str, settings: dict, inputs: dict[str, str | None], make, log=print) -> Path:
+    """A step of the judging in the store: made by make(folder) unless the store holds its key (its name, settings
+    and the keys of what it is made from); returns its folder."""
+    store = Store(s.run.store)
+    node = Node(name, JUDGING_VERSION, settings, {}, {k: v for k, v in inputs.items() if v is not None})
+    if store.done(node.key):
+        log(f"benchmark: {s.run.name}: {name} done before ({node.key})")
+    else:
+        out = store.start(node)
+        with Monitor() as m:
+            make(out)
+        store.finish(node, out, m.result)
+    return store.folder(node.key)
+
+
+def link_files(made: Path, into: Path) -> None:
+    """Links every file of a store folder (but its node.json and done) into a folder of the run, so the run folder
+    shows the judging's files where they have always been."""
+    into.mkdir(parents=True, exist_ok=True)
+    for f in made.iterdir():
+        if f.name not in ("node.json", "done"):
+            link = into / f.name
+            if link.is_symlink() or link.is_file():
+                link.unlink()
+            link.symlink_to(f)
+
+
+def file_data(files) -> dict:
+    """The fingerprints of files, by path."""
+    return {str(f): file_fingerprint(Path(f)) for f in files}
+
+
+def engine_inputs(s: Settings, folder: Path, decls: list[dict], tag: str = "", log=print) -> dict[str, Path | None]:
+    """The split cells, the run's decomposition by region file and the deviations, as far as the metrics need them:
+    {name: its store folder, None where not asked for or failed}, each linked into the run folder. One that fails is
+    logged and left out: its metrics are then "not available"."""
+    b = s.benchmark
     assert b is not None, f"{s.path}: needs [benchmark]"
-    # an earlier judging's files go first, so a step that fails now leaves none behind
-    for stale in (folder / f"split_cells{tag}" / "half_cells.tsv", folder / "deviations" / "deviations.tsv"):
-        stale.unlink(missing_ok=True)
+    stages = json.loads((folder / "run.json").read_text())["stages"]
+    got: dict[str, Path | None] = {"split_cells": None, "regions": None, "deviations": None}
+
+    def of(*names: str) -> dict[str, str | None]:
+        return {n: stages.get(n) for n in names}
+
+    def attempt(name: str, settings: dict, inputs: dict, make, into: Path) -> None:
+        try:
+            made = stored(s, name, settings, inputs, make, log)
+            link_files(made, into)
+            got[name] = made
+        except Exception as e:
+            log(f"benchmark: {folder.name}: {name.replace('_', ' ')} failed: {e!r}\n{failure(e)}")
+
     if b.split_cells:
         from template_mc.judge import half_cells
-        try:
-            got.half_cells = half_cells.run(s, tuple(str(x) for x in b.split_cells), b.split_cells_n, log=log,
-                                             folder_name=f"split_cells{tag}")
-        except Exception as e:
-            log(f"benchmark: {folder.name}: split cells failed: {e!r}\n{failure(e)}")
-    if any(declare.parse_relation(d["relation"]).kind == "region" for d in decls) and region_names(s):
+        blocks = tuple(str(x) for x in b.split_cells)
+        attempt("split_cells", {"blocks": blocks, "cells": b.split_cells_n, "evaluate": b.evaluate,
+                                "split": s.design.split},
+                of("breaks", "calls", "profiles", "model", "coefficients", "embedding"),
+                lambda out: half_cells.run(s, blocks, b.split_cells_n, log=log, out=out), folder / f"split_cells{tag}")
+    files = [str(f) for f in region_names(s).values()]
+    if files and any(declare.parse_relation(d["relation"]).kind == "region" for d in decls):
         from template_mc.judge import attribute
-        try:
-            got.regions = attribute.region_embeddings(s, [str(p) for p in region_names(s).values()], log=log)
-        except Exception as e:
-            log(f"benchmark: {folder.name}: region embeddings failed: {e!r}\n{failure(e)}")
+        attempt("regions", {"files": file_data(files), "pool": b.pool},
+                of("calls", "profiles", "model", "coefficients", "embedding", "clusters"),
+                lambda out: attribute.decompose(s, files, by="file", out=out, log=log),
+                folder / "attribution" / "regions")
     if b.deviations:
         from template_mc.judge import deviations
-        try:
-            got.deviations = deviations.run(s, list(b.deviations), b.deviations_min_calls, log=log,
-                                            shuffles=b.deviation_shuffles)
-        except Exception as e:
-            log(f"benchmark: {folder.name}: deviations failed: {e!r}\n{failure(e)}")
+        attempt("deviations", {"files": file_data(b.deviations), "min_calls": b.deviations_min_calls,
+                               "shuffles": b.deviation_shuffles}, of("calls", "profiles", "model", "coefficients"),
+                lambda out: deviations.run(s, list(b.deviations), b.deviations_min_calls, log=log,
+                                           shuffles=b.deviation_shuffles, out=out), folder / "deviations")
     return got
-
-
-def judging_record(s: Settings) -> dict:
-    """What a run's judging is made from (judged.json): its stages (run.json), its [benchmark] settings and its
-    split column ([design] split)."""
-    folder = s.run.runs / s.run.name
-    assert s.benchmark is not None, f"{s.path}: needs [benchmark]"
-    return json.loads(json.dumps({"stages": json.loads((folder / "run.json").read_text())["stages"],
-                                  "benchmark": dataclasses.asdict(s.benchmark), "split": s.design.split},
-                                 default=str, sort_keys=True))
-
-
-def judged_up_to_date(s: Settings, tag: str = "") -> bool:
-    """Whether <run>/benchmarks<tag>/ holds a judging made from the run's current stages and settings
-    (judging_record). Partition BED files and scripts that changed in place are not noticed."""
-    out = s.run.runs / s.run.name / f"benchmarks{tag}"
-    if not (out / "judged.json").exists() or not (out / "benchmarks.tsv").exists():
-        return False
-    return json.loads((out / "judged.json").read_text()) == judging_record(s)
 
 
 def judge_folder(s: Settings, folder: Path, twins: dict[str, tuple[Path, Path]] | None = None, log=print,
                  tag: str = "") -> pl.DataFrame:
     """One finished run folder judged (module docstring, "Judging one run"); twins: {partition: (run folder on half
-    1, on half 2)}. tag "_holdout" names the holdout's folders (holdout.py). Returns and writes <folder>/
-    benchmarks<tag>/benchmarks.tsv."""
-    out = folder / f"benchmarks{tag}"
-    out.mkdir(exist_ok=True)
+    1, on half 2)}. tag "_holdout" names the holdout's folders (holdout.py). The judging is in the store (stored:
+    made once per key); <folder>/benchmarks<tag>/ links its files, and holds judged.json, the store keys the judging
+    uses (template-mc clean keeps them). Returns benchmarks.tsv."""
+    from template_mc.judge import attribute, half_cells
+    b = s.benchmark
+    assert b is not None, f"{s.path}: needs [benchmark]"
     twins = twins or {}
     check_roles(s, folder)
-    tables = run_scripts(s, folder, out, twins, log)
     decls = declared(s)
     got = engine_inputs(s, folder, decls, tag, log)
-    judged = judging.judge_run(s, decls, twins, got.regions, got.half_cells, got.deviations, log)
-    engine = judged.rows
-    judged.record.write_csv(out / "cells.tsv", separator="\t")
-    if got.half_cells is not None:
-        from template_mc.judge import half_cells
-        half_cells.plot(engine.filter(pl.col("benchmark") == "split_cells"), folder / f"split_cells{tag}",
-                         s.run.name)
-    table = pl.concat([engine, *tables], how="vertical_relaxed")
-    table.write_csv(out / "benchmarks.tsv", separator="\t")
-    (out / "judged.json").write_text(json.dumps(judging_record(s), indent=1) + "\n")
-    log(f"benchmark: {folder.name}: {engine.height} metric rows, {len(tables)} script tables")
+    record = json.loads((folder / "run.json").read_text())
+
+    def embedding_of(run: Path) -> str:
+        return json.loads((run / "run.json").read_text())["stages"]["embedding"]
+
+    def make(out: Path) -> None:
+        tables = run_scripts(s, folder, out, twins, log)
+        split = got["split_cells"]
+        judged = judging.judge_run(s, decls, twins, attribute.region_embeddings(s, got["regions"]) if got["regions"]
+                                   else None, split / "half_cells.tsv" if split else None,
+                                   got["deviations"] / "deviations.tsv" if got["deviations"] else None, log)
+        judged.record.write_csv(out / "cells.tsv", separator="\t")
+        pl.concat([judged.rows, *tables], how="vertical_relaxed").write_csv(out / "benchmarks.tsv", separator="\t")
+        log(f"benchmark: {folder.name}: {judged.rows.height} metric rows, {len(tables)} script tables")
+
+    settings = {"benchmark": dataclasses.asdict(b), "split": s.design.split, "cells": record.get("cells_table"),
+                "scripts": file_data(p for _, p in scripts(s)),
+                "twins": {p: [embedding_of(one), embedding_of(two)] for p, (one, two) in twins.items()}}
+    made = stored(s, "judged", settings, {**record["stages"], **{k: v.name if v else None for k, v in got.items()}},
+                  make, log)
+    out = folder / f"benchmarks{tag}"
+    link_files(made, out)
+    keys = {name: path.name for name, path in {**got, "judged": made}.items() if path is not None}
+    (out / "judged.json").write_text(json.dumps({"stages": keys}, indent=1) + "\n")
+    table = pl.read_csv(out / "benchmarks.tsv", separator="\t", schema_overrides=SCHEMA)
+    if got["split_cells"] is not None:
+        half_cells.plot(table.filter(pl.col("benchmark") == "split_cells"), folder / f"split_cells{tag}", s.run.name)
     return table
 
 

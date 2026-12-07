@@ -139,10 +139,11 @@ def bin_counts(model_bin: NDArray[np.int64], m: NDArray) -> tuple[NDArray[np.int
 
 
 def run(s: Settings, blocks: tuple[str, ...] = DEFAULT_BLOCKS, n_cells: int = 5000, seed: int = 0,
-        log=print, folder_name: str = NAME) -> Path:
-    """The half-cells of a finished run (module docstring); returns the half-cells table's path."""
+        log=print, out: Path | None = None) -> Path:
+    """The half-cells of a finished run (module docstring), written into out (default <runs>/<name>/split_cells);
+    returns the half-cells table's path."""
     run_ = run_reader.load(s, ("calls", "profiles", "model", "coefficients", "embedding"), "split cells", log)
-    out = s.run.runs / s.run.name / folder_name       # split_cells; split_cells_holdout for the holdout's (holdout.py)
+    out = out or s.run.runs / s.run.name / NAME
     out.mkdir(parents=True, exist_ok=True)
     parents = parents_of(run_, n_cells, seed)
     log(f"split cells: {len(parents):,} cells of run {s.run.name}, blocks {', '.join(blocks)}")

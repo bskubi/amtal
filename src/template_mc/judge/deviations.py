@@ -230,12 +230,13 @@ def top_labels(z: NDArray[np.float64], names: list[str]) -> tuple[NDArray, NDArr
     return low, high
 
 
-def run(s: Settings, files: list[str], min_calls: int = 20, log=print, shuffles: int = 0) -> Path:
+def run(s: Settings, files: list[str], min_calls: int = 20, log=print, shuffles: int = 0,
+        out: Path | None = None) -> Path:
     """The deviations of a finished run's cells (module docstring), with shuffles shuffled copies of each file;
     returns deviations.tsv."""
     declared_labels(list(files))                         # checks the files and their labels
     run_ = run_reader.load(s, ("calls", "profiles", "model", "coefficients"), "deviations", log)
-    out = s.run.runs / s.run.name / "deviations"
+    out = out or s.run.runs / s.run.name / "deviations"
     out.mkdir(parents=True, exist_ok=True)
     columns, indptr, indices, labels = membership(sources(list(files), shuffles), run_.bins)
     empty = labels.filter(pl.col("bins") == 0)

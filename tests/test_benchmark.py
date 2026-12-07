@@ -207,7 +207,19 @@ def test_the_split_column_is_named_by_the_settings(tmp_path) -> None:
     assert values["group: same label ratio"] > 1.5 and values["partner ratio, all"] > 1
     judged = pl.read_csv(folder / "benchmarks" / "cells.tsv", separator="\t")
     assert set(judged.filter(pl.col("kind") == "cell")["split"]) == {"train", "test"}
-    assert (folder / "benchmarks" / "judged.json").exists() and benchmark.judged_up_to_date(s)
+    # the judging is in the store: judged again it is found, not made; a changed [benchmark] setting makes the metrics again
+    import json
+    keys = json.loads((folder / "benchmarks" / "judged.json").read_text())["stages"]
+    assert set(keys) == {"split_cells", "judged"} and (folder / "benchmarks" / "benchmarks.tsv").is_symlink()
+    logs: list[str] = []
+    again = benchmark.judge(s, log=logs.append)
+    assert any("judged done before" in x for x in logs) and any("split_cells done before" in x for x in logs)
+    assert again["value"].to_list() == pytest.approx(t["value"].to_list(), nan_ok=True)
+    import dataclasses
+    assert s.benchmark is not None
+    logs.clear()
+    benchmark.judge(dataclasses.replace(s, benchmark=dataclasses.replace(s.benchmark, neighbours=5)), log=logs.append)
+    assert not any("judged done before" in x for x in logs) and any("split_cells done before" in x for x in logs)
     assert "holdout cells not shown" in (folder / "umap" / "umap_plate_caption.txt").read_text()
 
 

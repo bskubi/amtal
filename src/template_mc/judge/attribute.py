@@ -248,15 +248,17 @@ def decompose(s: Settings, spec: list[str], by: str = "label", out: Path | None 
             "n_cells": run.cells.height, "z_error": z_error, "x_error": x_error}
 
 
-def region_embeddings(s: Settings, files: list[str], log=print) -> dict[str, NDArray[np.float32]]:
-    """{file name: cells x axes}: every cell (rows of the cells table; NaN if not scored) placed by that file's
-    regions' part of its position alone (chunks by file; where files overlap, the first listed wins)."""
-    res = decompose(s, list(files), by="file", out=s.run.runs / s.run.name / "attribution" / "regions", log=log)
-    xs = np.load(res["folder"] / "coords_by_chunk.npy", mmap_mode="r")
+def region_embeddings(s: Settings, folder: Path) -> dict[str, NDArray[np.float32]]:
+    """{file name: cells x axes}: every cell (rows of the cells table; NaN if not scored) placed by one file's
+    regions' part of its position alone. folder: a decomposition of the run by file (decompose(s, files, by="file",
+    out=folder); where files overlap, the first listed wins)."""
+    names = pl.read_csv(folder / "dataset.tsv", separator="\t")["chunk"].to_list()
+    scored = run_reader.load(s, ("coefficients",), "region embeddings").scored
+    xs = np.load(folder / "coords_by_chunk.npy", mmap_mode="r")
     out = {}
-    for bi, name in enumerate(res["names"][:-1]):
-        full = np.full((res["n_cells"], xs.shape[2]), np.nan, np.float32)
-        full[res["rows"]] = xs[bi]
+    for bi, name in enumerate(names[:-1]):                  # (the last chunk is "other": the bins in no file)
+        full = np.full((len(scored), xs.shape[2]), np.nan, np.float32)
+        full[scored] = xs[bi]
         out[name] = full
     return out
 
