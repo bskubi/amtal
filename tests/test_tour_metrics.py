@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from template_mc.judge import metrics
+from template_mc.judge import declare, metrics, report
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart
@@ -43,9 +43,9 @@ def test_tour_of_a_metric(tour):
     table, x, twins = made_up_embedding()
     pool = np.ones(CELLS, bool)
     judged = (table["split"] == "test").to_numpy()
-    plate = metrics.check({"name": "same plate", "category": "technical", "relation": "same:plate",
+    plate = declare.check({"name": "same plate", "category": "technical", "relation": "same:plate",
                            "within": ["type"], "target": "equal"})
-    twin = metrics.check({"name": "twins", "category": "reproducibility", "relation": "twin:halves",
+    twin = declare.check({"name": "twins", "category": "reproducibility", "relation": "twin:halves",
                           "target": "above"})
 
     tour.intro("A benchmark judges an embedding by its neighbours. Every metric is the same computation: for each "
@@ -68,7 +68,7 @@ def test_tour_of_a_metric(tour):
     tour.when(metrics._related_pool_rows, returns=True, at="flow:expected", show=["returned"],
               say="expected needs, for each judged cell, how many other pool cells of its stratum share its plate "
                   "(here 9 of the 29: a third), counted from group sizes rather than by looking at every pair.")
-    tour.when(metrics._pair, sets="ratio", at="flow:value", show=["n", "ratio"],
+    tour.when(report.ratio_rows, sets="ratio", at="flow:value", show=["n", "ratio"],
               say="The value is sum(observed) / sum(expected) over the {n} judged cells: {ratio:.2f}. Neighbours share "
                   "the plate {ratio:.1f} times as often as random cells would: the embedding has kept a plate effect "
                   "that a correction ([design] remove) should have taken out.")
@@ -79,7 +79,7 @@ def test_tour_of_a_metric(tour):
                   "with its 5 in the other; expected is the chance that a "
                   "random cell is among them: 5 of the 59 other pool cells, {returned[1][0]:.3f}. (No within here: "
                   "the stratum is every cell.)")
-    tour.when(metrics._pair, sets="ratio", at="flow:value", show=["n", "ratio"],
+    tour.when(report.ratio_rows, sets="ratio", at="flow:value", show=["n", "ratio"],
               say="The twins share neighbours {ratio:.1f} times as often as chance (target above; at most 59 / 5 = 11.8 here, for identical neighbours): what the "
                   "embedding finds in one half of the genome, the other half finds too. That is the held-out genome "
                   "check: biology repeats across the genome, noise does not.")

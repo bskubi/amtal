@@ -201,7 +201,7 @@ class Sweep:
 @dataclass(frozen=True)
 class Benchmark:
     """[benchmark]: the experiment's design roles, from which the metrics that judge every run the same way are made,
-    the declared metrics and the user's scripts (benchmark.py, metrics.py). File settings hold resolved paths as
+    the declared metrics and the user's scripts (benchmark.py, declare.py). File settings hold resolved paths as
     text."""
     unit: str | None = None                     # the biological replicate (embryo, organoid, donor)
     condition: tuple[str, ...] = ()             # the biology units sharing it should match (timepoint; line, day)
@@ -215,12 +215,12 @@ class Benchmark:
     pool: tuple[str, ...] = ("train", "test")   # the split values whose cells can be neighbours (never holdout)
     neighbours: int = 30
     scripts: tuple[str, ...] = ()               # your own benchmark scripts (the contract: judge/user_scripts.py)
-    metrics: tuple[dict, ...] = ()              # declared neighbour metrics ([[benchmark.metric]]; metrics.py)
-    builtin_metrics: bool = True                # also the metrics made from the roles (metrics.builtin)
+    metrics: tuple[dict, ...] = ()              # declared neighbour metrics ([[benchmark.metric]]; declare.py)
+    builtin_metrics: bool = True                # also the metrics made from the roles (declare.builtin)
     seed_floor: bool = True                     # also run the base run's seed copies: each metric's floor
     seed_copies: int = 1                        # seed copies <name>__seed<k> with seed + k, k = 1 ... n: a run's
     #                                             noise is the sd of log(value) over it and its copies
-    #                                             (benchmark.category_table)
+    #                                             (report.category_table)
     partitions: tuple[str, ...] = ()            # genome partitions (partition.py): each judged run is also made on
     #                                             each half of each, and the halves compared (held_out_genome)
     split_cells: tuple[str, ...] = ()           # blocks for the split-cells benchmark (half_cells.py), e.g.
@@ -522,7 +522,7 @@ def _benchmark(table: dict, here: Path) -> Benchmark:
     assert not bad, (f"[benchmark] genome_halves {bad}: one of {made} (for partitions by genes or a table, make "
                      f"the file with template-mc-regions partition and list it in partitions)")
     b = dataclasses.replace(b, inferred=tuple(r for r in ROLES if r not in table))
-    # [[benchmark.metric]] tables are kept as written; metrics.check reads them (benchmark.declared), before any
+    # [[benchmark.metric]] tables are kept as written; declare.check reads them (benchmark.declared), before any
     # run starts (benchmark.run_and_judge, benchmark.run, template-mc check)
     assert all(isinstance(m, dict) for m in declared), "[[benchmark.metric]]: each metric is a table"
     b = dataclasses.replace(b, metrics=tuple(dict(m) for m in declared))

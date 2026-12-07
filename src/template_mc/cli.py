@@ -115,12 +115,12 @@ def cmd_sweep(s: Settings, a: argparse.Namespace, log) -> None:
 
 def cmd_benchmark(s: Settings, a: argparse.Namespace, log) -> None:
     from template_mc.judge import benchmark
-    from template_mc.judge import metrics
+    from template_mc.judge import declare
     if not a.list:
         benchmark.run(s, log=log)
         refresh_atlas(s, log)
         return
-    print(metrics.__doc__)
+    print(declare.__doc__)
     print("The metrics these settings judge by (category [group] name):")
     for d in sorted(benchmark.declared(s), key=lambda d: d["category"]):
         within = ", ".join(d["within"]) or "-"

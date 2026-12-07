@@ -20,7 +20,7 @@ What goes in
                full       the chosen variants on all cells (runs/<name>__full)
                holdout    the holdout's judging (runs/<name>__holdout), marked held out
              The base run is in every dataset it was judged in
-  values     a metric's value is its score, the number the category summaries compare (benchmark.metric_score):
+  values     a metric's value is its score, the number the category summaries compare (report.metric_score):
              for a target "above" the log of its ratio, for "below" minus it, for "equal" minus its absolute value;
              so for every metric higher is better and 0 is "no structure" (ratio 1). The ratios themselves are in each
              source's summary.tsv
@@ -51,7 +51,7 @@ from typing import Any, cast
 
 import polars as pl
 
-from template_mc.judge import benchmark
+from template_mc.judge import benchmark, report
 
 from template_mc.judge import sweep
 from template_mc.io.settings import Settings
@@ -273,7 +273,7 @@ def gather(s: Settings, srcs: list[Source], log=print) -> tuple[dict[str, Versio
             for group, metric, target, value in t.filter(pl.col("run") == run).select(
                     "benchmark", "metric", "target", "value").iter_rows():
                 x = float(value) if value not in (None, "") else math.nan
-                sc = benchmark.metric_score(x, target) if math.isfinite(x) else None
+                sc = report.metric_score(x, target) if math.isfinite(x) else None
                 vals.setdefault((group, metric), {})[rep] = sc
             for k in ("hours", "peak_gb"):
                 c = costs.get(run, {}).get(k, math.nan)

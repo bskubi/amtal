@@ -103,9 +103,11 @@ To watch a stage work rather than read it, take its tour (README, "Tours of the 
 | `run_folder.py` | the run folder written from the finished stages; the tree's browser files |
 | `run_reader.py` | a finished run read back, for the tools that work on one |
 | `spec/graphspec.py` | the method's notation and computation graph for headway (never imported by the method) |
-| `judge/metrics.py` | the metric engine: every neighbour metric is one computation, declared or built in |
+| `judge/declare.py` | metric declarations: how a metric is written, and the built-in metrics made from the roles |
+| `judge/metrics.py` | the metric engine: every neighbour metric is one computation |
+| `judge/report.py` | what the judging reports: a metric's rows, deviations against shuffled labels, summaries and floors |
 | `judge/judging.py` | the one path from a finished run's files to the metric engine |
-| `judge/benchmark.py` | benchmarks: runs made if needed and judged by the metrics and your scripts; summaries and floors |
+| `judge/benchmark.py` | benchmarks: the judged runs made if needed and judged by the metrics and your scripts |
 | `judge/user_scripts.py` | the contract for your own benchmark scripts |
 | `judge/deviations.py` | label deviations: each cell's departure under each labelled region set |
 | `judge/departures.py` | shared departures across the halves of a genome partition |

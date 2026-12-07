@@ -43,7 +43,7 @@ compared on the same cells. Their names carry __sample<f>, so they never take th
     template-mc sweep SETTINGS --full NAME [NAME ...]
 reruns the named variants (as variants.tsv names them) on all cells, each with its own seed copies, together with
 the base on all cells and its seed copies, and judges them: runs/<name>__full/. A variant's floor there combines its own
-seed noise and the base's (benchmark.category_table). The holdout cells are judged only on all cells, once
+seed noise and the base's (report.category_table). The holdout cells are judged only on all cells, once
 (holdout.py).
 
 Outputs (benchmark.run, with a [benchmark]): runs/<name>__benchmarks/ (benchmarks.tsv, summary.tsv, categories.tsv,

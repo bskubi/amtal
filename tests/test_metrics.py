@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 
 from template_mc.judge import benchmark
-from template_mc.judge import metrics
+from template_mc.judge import declare, metrics, report
 from template_mc.judge import metrics as M
 from template_mc.io.settings import load
 import fake
@@ -26,7 +26,7 @@ def brute(t, x, pool, judged, within, rel, k, second=None):
     candidates are the stratum's pool cells other than itself; it gets min(k, the stratum's pool cells - 1)
     neighbours (so one candidate fewer than it has when it is not itself a pool cell); twin: x is the half-1
     embedding and second the half-2 one."""
-    r = metrics.parse_relation(rel)
+    r = declare.parse_relation(rel)
     strat = strata_of(t, within) if within else [()] * t.height
     col = {c: t[c].to_numpy() for c in t.columns}
 
@@ -80,7 +80,7 @@ def test_engine_matches_brute_force(within, rel) -> None:
     """Every row, the overall one and one per value of a by column, equals the brute force over the judged cells
     having that value (the pool is the same for all)."""
     t, x, second, pool, judged = table(300, 0)
-    decl = metrics.check({"name": "m", "within": within, "relation": rel, "target": "equal", "category": "technical",
+    decl = declare.check({"name": "m", "within": within, "relation": rel, "target": "equal", "category": "technical",
                           "by": ["g"]})
     rows = metrics.evaluate(decl, t, None if rel.startswith("twin") else x, pool, judged, 7,
                             (x, second) if rel.startswith("twin") else None)
@@ -98,7 +98,7 @@ def test_small_strata_match_brute_force(rel) -> None:
     within = ["u", "a", "b"]
     sizes = t.group_by(within).len()["len"]
     assert sizes.max() < 8                                                      # k = 7 binds in every stratum
-    decl = metrics.check({"name": "m", "within": within, "relation": rel, "target": "above", "category": "c"})
+    decl = declare.check({"name": "m", "within": within, "relation": rel, "target": "above", "category": "c"})
     row = metrics.evaluate(decl, t, None if rel == "twin:p" else x, pool, judged, 7,
                            (x, second) if rel == "twin:p" else None)[0]
     assert row["n"] > 0
@@ -113,7 +113,7 @@ def test_binned_stratum_leaves_out_nan_and_infinite_values() -> None:
     lvl[0], lvl[1] = np.nan, np.inf
     pool[:2] = judged[:2] = True
     bad = t.with_columns(pl.Series("lvl", lvl))
-    decl = metrics.check({"name": "m", "within": ["lvl/0.25"], "relation": "same:a", "target": "above",
+    decl = declare.check({"name": "m", "within": ["lvl/0.25"], "relation": "same:a", "target": "above",
                           "category": "c"})
     with_bad = metrics.evaluate(decl, bad, x, pool, judged, 5)[0]
     without = metrics.evaluate(decl, bad[2:], x[2:], pool[2:], judged[2:], 5)[0]
@@ -134,13 +134,13 @@ def test_declared_metrics_are_type_checked(change, message) -> None:
     """A wrong type stops when the settings are read, not later as a failed metric (a text within would otherwise
     be read letter by letter)."""
     with pytest.raises(AssertionError, match=message):
-        metrics.check({"name": "m", "relation": "same:a", "target": "above", "category": "c", **change})
+        declare.check({"name": "m", "relation": "same:a", "target": "above", "category": "c", **change})
 
 
 def test_rows_carry_their_target_whatever_the_name() -> None:
     """The observed row has no target and the ratio row has the metric's, even for a name ending in ": observed"."""
     t, x, _, pool, judged = table(100, 2)
-    d = metrics.check({"name": "x: observed", "relation": "same:a", "target": "above", "category": "c"})
+    d = declare.check({"name": "x: observed", "relation": "same:a", "target": "above", "category": "c"})
     rows = metrics.judge([d], t, pool, judged, None, metrics.Spaces(x), 5)
     assert rows["metric"].to_list() == ["x: observed", "x: observed: observed"]
     assert rows["target"].to_list() == ["above", None]
@@ -177,7 +177,7 @@ def test_no_information_gives_no_value() -> None:
     rng = np.random.default_rng(2)
     t = pl.DataFrame({"u": rng.integers(0, 3, 50)})
     on = np.ones(50, bool)
-    row = metrics.evaluate(metrics.check({"name": "m", "within": ["u"], "relation": "differ:u", "target": "equal", "category": "technical"}),
+    row = metrics.evaluate(declare.check({"name": "m", "within": ["u"], "relation": "differ:u", "target": "equal", "category": "technical"}),
                            t, rng.normal(size=(50, 2)), on, on, 5)[0]
     assert row["value"] is None and row["n"] == 0
 
@@ -189,7 +189,7 @@ def test_a_metric_without_its_inputs_is_not_available() -> None:
     t = pl.DataFrame({"a": rng.integers(0, 3, n)})
     x = rng.normal(size=(n, 2))
     on = np.ones(n, bool)
-    d = metrics.check({"name": "t", "relation": "twin:p", "target": "above", "category": "reproducibility"})
+    d = declare.check({"name": "t", "relation": "twin:p", "target": "above", "category": "reproducibility"})
     missing = metrics.judge([d], t, on, on, None, metrics.Spaces(x), 10)
     assert missing["note"][0].startswith("not available") and missing["value"][0] is None
     both = metrics.judge([d], t, on, on, None, metrics.Spaces(x, {"p": (x, x)}), 10)      # the same embedding twice
@@ -205,14 +205,14 @@ def test_spread_is_the_weighted_log_sd_ratio() -> None:
     x = rng.normal(size=(n, 2)) * np.array([2.0, 1.0])
     x[split == "test", 0] *= 2                           # judged cells twice as spread on axis 0
     t = pl.DataFrame({"split": split, "period": np.where(np.arange(n) % 4 < 2, "early", "late")})
-    d = M.check({"name": "s", "relation": "spread:split=train", "target": "equal", "category": "x", "by": ["period"]})
+    d = declare.check({"name": "s", "relation": "spread:split=train", "target": "equal", "category": "x", "by": ["period"]})
     rows = M.spread_rows(d, t, x, np.ones(n, bool), split == "test")
     v = {r["metric"]: r["value"] for r in rows}
     # weights sd_train^2: 4 and 1; |log| 0.693 and 0
     assert v["s"] == pytest.approx(np.exp(4 * np.log(2) / 5), rel=0.05)
     assert v["s [period early]"] == pytest.approx(v["s"], rel=0.08) and "s [period late]" in v
     with pytest.raises(AssertionError, match="no within"):
-        M.check({"name": "s", "relation": "spread:split=train", "target": "equal", "category": "x",
+        declare.check({"name": "s", "relation": "spread:split=train", "target": "equal", "category": "x",
                  "within": ["period"]})
 
 
@@ -228,13 +228,13 @@ def test_departure_value_is_the_exp_of_the_excess() -> None:
     n = 60
     t = pl.DataFrame({"unit": np.repeat(["a", "b"], n // 2), "period": np.tile(["early", "late"], n // 2)})
     x = np.random.default_rng(1).normal(size=(n, 3))
-    d = M.check({"name": "dep", "relation": "departures:halves", "target": "above", "category": "x",
+    d = declare.check({"name": "dep", "relation": "departures:halves", "target": "above", "category": "x",
                  "within": ["unit"], "by": ["period"]})
     judged = np.arange(n) % 3 == 0
     sums, tb = M.departure_values(d, t, (x, x[::-1].copy()), FakeDepartures(), np.ones(n, bool), judged, 5)
     use = judged & np.isfinite(sums).all(1)
     assert use.sum() == judged.sum()
-    v = {r["metric"]: r for r in M.departure_rows(d, tb, sums, use)}
+    v = {r["metric"]: r for r in report.departure_rows(d, tb, sums, use)}
     assert v["dep"]["value"] == pytest.approx(np.exp(1.5)) and v["dep"]["n"] == judged.sum()
     assert v["dep: neighbours"]["value"] == pytest.approx(2.0) and v["dep: random"]["target"] is None
     assert v["dep [period early]"]["value"] == pytest.approx(np.exp(1.5))
@@ -243,7 +243,7 @@ def test_departure_value_is_the_exp_of_the_excess() -> None:
 def test_by_reaches_every_builtin_metric_on_the_cells_table() -> None:
     from template_mc.io.settings import Benchmark
     b = Benchmark(unit="embryo", within_unit=("plate",), by=("period",))
-    decls = M.builtin(b, ["halves"], ["window"], split="split")
+    decls = declare.builtin(b, ["halves"], ["window"], split="split")
     assert all("period" in d["by"] for d in decls if d["table"] == "cells")
     assert all(d["by"] == ["block"] for d in decls if d["table"] == "half_cells")
     names = {d["name"] for d in decls}
@@ -262,7 +262,7 @@ def test_a_by_column_with_missing_values_leaves_the_overall_metric_alone() -> No
     period = np.where(missing, None, early_late)  # pyright: ignore[reportCallIssue, reportArgumentType]
     t = pl.DataFrame({"lab": lab.astype(str), "period": pl.Series(list(period), dtype=pl.String)})
     pool, judged = np.ones(n, bool), np.arange(n) % 2 == 0
-    plain = M.check({"name": "m", "relation": "same:lab", "target": "above", "category": "x"})
+    plain = declare.check({"name": "m", "relation": "same:lab", "target": "above", "category": "x"})
     split = {**plain, "by": ["period"]}
     a = {r["metric"]: r for r in M.evaluate(plain, t, x, pool, judged, 10)}
     b = {r["metric"]: r for r in M.evaluate(split, t, x, pool, judged, 10)}

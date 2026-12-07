@@ -21,7 +21,7 @@ Terms
                and weighted as the train cells were, and corrected by the effects fitted for the run, using the
                parent's design values. Half-cells are not train cells, so they change neither the scaling nor the
                correction's fit, and the run's own cells keep exactly their coordinates (checked)
-Metrics (metrics.builtin, group split_cells; per block, and over all blocks): relation partner:parent among the
+Metrics (declare.builtin, group split_cells; per block, and over all blocks): relation partner:parent among the
 half-cells only (like with like: both halves and their comparison cells carry half-depth noise), in the strata
   all                     every half-cell of the block
   unit, cluster           those of the parent's unit ([benchmark] unit) and cluster
@@ -195,15 +195,15 @@ def prepare_halves(run: FinishedRun, H: NDArray, parent: NDArray[np.int64]) -> N
 
 
 def judge(s: Settings, half_cells, log=print) -> pl.DataFrame:
-    """The split-cell metrics (metrics.builtin) on a half-cells table, judged as benchmark.judge_folder judges them
+    """The split-cell metrics (declare.builtin) on a half-cells table, judged as benchmark.judge_folder judges them
     (judging.judge_run); also writes split_cells.tsv and the plot."""
     import dataclasses
     from template_mc.judge import judging
-    from template_mc.judge import metrics
+    from template_mc.judge import declare
     from template_mc.io.settings import Benchmark
     if s.benchmark is None:
         s = dataclasses.replace(s, benchmark=Benchmark())
-    decls = [d for d in metrics.builtin(s.benchmark, [], ["x"]) if d["group"] == NAME]
+    decls = [d for d in declare.builtin(s.benchmark, [], ["x"]) if d["group"] == NAME]
     folder = s.run.runs / s.run.name
     table = judging.judge_run(s, decls, half_cells=Path(half_cells), log=log).rows
     out = folder / NAME
@@ -220,11 +220,10 @@ def plot(table: pl.DataFrame, out, run_name: str) -> None:
         import matplotlib.pyplot as plt
     except ImportError:
         return
-    rows = table.filter(pl.col("metric").str.contains(r"\[block ") & ~pl.col("metric").str.ends_with("observed"))
+    rows = table.filter((pl.col("by") == "block") & (pl.col("stat") == "value")).with_columns(
+        scope=pl.col("base").str.strip_prefix("partner ratio, "), block=pl.col("by_value"))
     if rows.height == 0:
         return
-    rows = rows.with_columns(scope=pl.col("metric").str.extract(r"partner ratio, (.+?) \["),
-                             block=pl.col("metric").str.extract(r"\[block (.+)\]"))
     blocks = list(dict.fromkeys(rows["block"].to_list()))
     order = {"cg": -2, "window": -1}
     blocks.sort(key=lambda x: order.get(x, int(x) if x.isdigit() else 0))

@@ -50,7 +50,7 @@ earlier invocation, so every file there is this invocation's
                    (category_table)
   variants.tsv     one row per run: what it sets, design warnings, and whether it was judged or failed
 
-Categories (metrics.CATEGORIES): every metric has one. Built-in metrics take theirs from the role they are made from
+Categories (declare.CATEGORIES): every metric has one. Built-in metrics take theirs from the role they are made from
 (technical: within_unit_mixing, replicate_units, nuisance, sensitivity of shouldn't regions; biological:
 condition_structure, labels, deviations, sensitivity of should regions; reproducibility: held_out_genome,
 split_cells); [benchmark] categories re-files a group; declared metrics name theirs; script rows may carry a category
@@ -60,21 +60,19 @@ technical, or removes one they call biology, is reported (design_warnings), not 
 """
 import dataclasses
 import json
-import math
 import subprocess
 import sys
 import traceback
 from pathlib import Path
 
-import numpy as np
 import polars as pl
 
 from template_mc.io import cells as C
 from template_mc.io import bed
 from template_mc.judge import judging
-from template_mc.judge import metrics
+from template_mc.judge import declare, report
 from template_mc import pipeline
-from template_mc.judge.metrics import COLUMNS, SCHEMA
+from template_mc.judge.report import COLUMNS, SCHEMA
 from template_mc.io.settings import Settings
 
 SCRIPT_COLUMNS = ["benchmark", "metric", "value", "n", "note"]     # required of a script; category and target optional
@@ -87,11 +85,11 @@ def declared(s: Settings) -> list[dict]:
     from template_mc.judge.deviations import declared_labels
     b = s.benchmark
     assert b is not None
-    made = (metrics.builtin(b, list(partition_names(s)), list(b.split_cells), list(region_names(s, "should")),
+    made = (declare.builtin(b, list(partition_names(s)), list(b.split_cells), list(region_names(s, "should")),
                             list(region_names(s, "shouldnt")), declared_labels(list(b.deviations)),
                             b.deviation_shuffles, s.design.split)
             if b.builtin_metrics else [])
-    out = made + [metrics.check(dict(m)) for m in b.metrics]
+    out = made + [declare.check(dict(m)) for m in b.metrics]
     refile = dict(b.categories)
     unknown = sorted(set(refile) - {d["group"] for d in out})
     assert not unknown, f"[benchmark] categories: no metrics in groups {unknown}"
@@ -328,16 +326,14 @@ def run_scripts(s: Settings, folder: Path, out: Path, twins: dict[str, tuple[Pat
             if set(SCRIPT_COLUMNS) - set(t.columns):
                 problem = f"output lacks columns {sorted(set(SCRIPT_COLUMNS) - set(t.columns))}"
             else:
-                t = t.with_columns(*(pl.lit(None, pl.String).alias(c) for c in ("category", "target")
-                                     if c not in t.columns))
+                t = t.with_columns(*(pl.lit(None, pl.String).alias(c) for c in COLUMNS if c not in t.columns))
                 t = t.with_columns(pl.col("category").fill_null("other"))
                 tables.append(t.select(COLUMNS).with_columns(pl.col("value").cast(pl.Float64, strict=False),
                                                              pl.col("n").cast(pl.Int64, strict=False)))
         if problem:
             log(f"benchmark: {folder.name}: {name} {problem}\n{done.stderr[-2000:]}")
-            tables.append(pl.DataFrame({"benchmark": [name], "category": ["other"], "metric": ["(script)"],
-                                        "target": [None], "value": [None], "n": [0], "note": [problem]},
-                                       schema=SCHEMA))
+            tables.append(pl.DataFrame([{"benchmark": name, "category": "other", "metric": "(script)", "n": 0,
+                                         "note": problem}], schema=SCHEMA).select(COLUMNS))
     return tables
 
 
@@ -364,7 +360,7 @@ def engine_inputs(s: Settings, folder: Path, decls: list[dict], tag: str = "", l
                                              folder_name=f"split_cells{tag}")
         except Exception as e:
             log(f"benchmark: {folder.name}: split cells failed: {e!r}\n{failure(e)}")
-    if any(metrics.parse_relation(d["relation"]).kind == "region" for d in decls) and region_names(s):
+    if any(declare.parse_relation(d["relation"]).kind == "region" for d in decls) and region_names(s):
         from template_mc.judge import attribute
         try:
             got.regions = attribute.region_embeddings(s, [str(p) for p in region_names(s).values()], log=log)
@@ -507,35 +503,7 @@ def _write(out: Path, collected: list[pl.DataFrame], described: list[dict], role
     long = pl.concat(collected, how="vertical_relaxed").select("run", *COLUMNS)
     long.write_csv(out / "benchmarks.tsv", separator="\t")
     variants = [r["run"] for r in described if r["status"] == "judged" and r.get("role") == VARIANT]
-    write_summaries(long, out, roles.base, roles.seeds, variants, roles.own_seeds, log=log)
-
-
-def write_summaries(long: pl.DataFrame, out: Path, base: str, seeds: list[str], variants: list[str],
-                    own_seeds: dict[str, list[str]], summary_runs: list[str] | None = None, log=print) -> None:
-    """summary.tsv and categories.tsv (category_table: each of variants against base, with the base's seed copies
-    seeds and own_seeds). summary.tsv: one row per metric, one column per run (summary_runs; default every run in
-    long), and when the base has seed copies, floor_log = sqrt(2) x the base's noise in log(value) (noise_sd): the
-    floor of a difference in log(value) between two runs as noisy as the base, on the same scale as
-    categories.tsv's floors. Compare two columns a and b by |log a - log b| against floor_log, not by a - b. When
-    the base has no rows in long (it failed), categories.tsv cannot be made and is removed."""
-    rows = long.filter(pl.col("metric") != "(script)")
-    if summary_runs is not None:
-        rows = rows.filter(pl.col("run").is_in(summary_runs))
-    wide = rows.pivot(on="run", index=["category", "benchmark", "metric", "target"], values="value",
-                      aggregate_function="first")
-    present = [x for x in seeds if x in wide.columns]
-    if present and base in wide.columns:
-        values = wide.select(base, *present).to_numpy()
-        floor = [None if (sd := noise_sd([log_value(v) for v in row])) is None else math.sqrt(2) * sd
-                 for row in values]
-        wide = wide.with_columns(floor_log=pl.Series(floor, dtype=pl.Float64))
-    wide.sort("category", maintain_order=True).write_csv(out / "summary.tsv", separator="\t", float_precision=4)
-    if base in wide.columns:
-        category_table(long, base, present or None, variants, own_seeds).write_csv(
-            out / "categories.tsv", separator="\t", float_precision=4)
-    elif (out / "categories.tsv").exists():
-        (out / "categories.tsv").unlink()
-        log(f"benchmark: the base run {base} has no results: no categories.tsv (the earlier one was removed)")
+    report.write_summaries(long, out, roles.base, roles.seeds, variants, roles.own_seeds, log=log)
 
 
 def full(s: Settings, names: list[str], log=print) -> Path:
@@ -545,110 +513,3 @@ def full(s: Settings, names: list[str], log=print) -> Path:
     out = s.run.runs / f"{s.run.name}__full"
     run_set(full_runs(s, names), out, log)
     return out
-
-
-# ---- scores, noise and floors ---------------------------------------------------------------------------------------
-FLOOR_ZERO = 1e-12      # a floor below this (values equal up to float rounding) is taken as exactly 0
-
-
-def log_value(value: float | None) -> float | None:
-    """log(value), the scale noise is measured on; None for a missing or non-positive value."""
-    if value is None or not math.isfinite(value) or not value > 0:
-        return None
-    return math.log(value)
-
-
-def metric_score(value: float | None, target: str | None) -> float | None:
-    """A metric's value as a score where higher is better: target equal -|log v|, above log v, below -log v."""
-    lv = log_value(value)
-    if lv is None or target not in metrics.TARGETS:
-        return None
-    return -abs(lv) if target == "equal" else lv if target == "above" else -lv
-
-
-def noise_sd(values) -> float | None:
-    """The sd (ddof 1) of the values that are not None; None with fewer than two. Used on log(value) of one metric
-    over a run and its seed copies: the run's noise in that metric."""
-    v = np.array([x for x in values if x is not None and math.isfinite(x)], np.float64)
-    return float(v.std(ddof=1)) if len(v) >= 2 else None
-
-
-def category_table(long: pl.DataFrame, base: str, seeds: list[str] | None, runs: list[str],
-                   own_seeds: dict[str, list[str]] | None = None) -> pl.DataFrame:
-    """Per run and category: how many metrics are better, worse or within the floor than in the base run (README
-    "Metric categories" and "Floors").
-      difference  score_of(run) - score_of(base), scores from metric_score (equal: -|log v|, above: log v,
-                  below: -log v)
-      noise       a run's noise in a metric is noise_sd of log v (signed, for every target) over the run and its seed
-                  copies: the base's over base and seeds; a run's own over it and own_seeds[run] if it has them, else
-                  taken equal to the base's. Noise is measured on log v, not on the score: for target equal the
-                  score folds values around 1, so two noisy values on either side of 1 would give almost no noise.
-                  As |change in -|log v|| <= |change in log v|, this floor is never too small for the score
-      floor       sqrt(noise_base^2 + noise_run^2) (with one seed copy and no own copies: |log v(base) - log v(seed)|);
-                  below FLOOR_ZERO it is 0
-      better      difference > floor; worse: difference < -floor; within_floor: the rest
-      no_floor    metrics without a floor (fewer than two of the base's values); without seed copies (seeds None)
-                  better and worse are by sign and within_floor, no_floor and median_floors are empty
-      median_floors      the median of difference / floor over the metrics with a floor above 0
-      median_difference  the median difference, in score units (log ratio)"""
-    scored = long.filter(pl.col("target").is_not_null() & (pl.col("metric") != "(script)"))
-    # a metric m is (category, benchmark, metric); value: (run, *m) -> (value, target)
-    value = {(r["run"], r["category"], r["benchmark"], r["metric"]): (r["value"], r["target"])
-             for r in scored.iter_rows(named=True)}
-
-    def score_of(run: str, m: tuple) -> float | None:
-        v = value.get((run, *m))
-        return None if v is None else metric_score(*v)
-
-    def log_value_of(run: str, m: tuple) -> float | None:
-        v = value.get((run, *m))
-        return None if v is None else log_value(v[0])
-
-    def noise(run: str, copies: list[str], m: tuple) -> float | None:
-        return noise_sd([log_value_of(run, m), *(log_value_of(x, m) for x in copies)])
-
-    keys = sorted({k[1:] for k in value if k[0] == base and score_of(base, k[1:]) is not None})
-    base_noise = {m: noise(base, seeds, m) if seeds else None for m in keys}
-    own_seeds = own_seeds or {}
-
-    def floor_of(run: str, m: tuple) -> float | None:
-        """The floor of run's difference from the base in metric m (None: no floor; below FLOOR_ZERO: 0)."""
-        nb = base_noise[m]
-        if nb is None:
-            return None
-        own = own_seeds.get(run)
-        nr = noise(run, own, m) if own else None
-        floor = math.hypot(nb, nb if nr is None else nr)       # no noise of its own: taken equal to the base's
-        return 0.0 if floor < FLOOR_ZERO else floor
-
-    rows = []
-    for run in runs:
-        for cat in sorted({m[0] for m in keys}):
-            diffs, floors = [], []
-            for m in (m for m in keys if m[0] == cat):
-                v, v_base = score_of(run, m), score_of(base, m)
-                if v is None:
-                    continue
-                assert v_base is not None, f"{m}: the base has no score"     # keys hold only the base's scored metrics
-                diffs.append(v - v_base)
-                floors.append(floor_of(run, m))
-            if not diffs:
-                continue
-            d = np.array(diffs)
-            has = np.array([f is not None for f in floors])
-            if seeds:
-                fl = np.array([f if f is not None else 0.0 for f in floors])
-                better, worse = int((has & (d > fl)).sum()), int((has & (d < -fl)).sum())
-                ratio = [x / y for x, y, h in zip(d, fl, has) if h and y > 0]
-                median_floors = float(np.median(ratio)) if ratio else None
-                within, no_floor = int(has.sum()) - better - worse, int((~has).sum())
-            else:                                    # no seed copies: by sign alone
-                better, worse = int((d > 0).sum()), int((d < 0).sum())
-                median_floors, within, no_floor = None, None, None
-            rows.append({"run": run, "category": cat, "metrics": len(d), "better": better, "worse": worse,
-                         "within_floor": within, "no_floor": no_floor, "median_floors": median_floors,
-                         "median_difference": float(np.median(d))})
-    schema = {"run": pl.String, "category": pl.String, "metrics": pl.Int64, "better": pl.Int64, "worse": pl.Int64,
-              "within_floor": pl.Int64, "no_floor": pl.Int64, "median_floors": pl.Float64,
-              "median_difference": pl.Float64}
-    return pl.DataFrame(rows, schema=schema)

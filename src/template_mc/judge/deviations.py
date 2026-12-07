@@ -1,5 +1,5 @@
 """Label deviations: how far each cell's methylation under each labelled set of regions departs from what its level
-predicts. They are per-cell columns that the metric engine compares among neighbours (metrics.builtin, group
+predicts. They are per-cell columns that the metric engine compares among neighbours (declare.builtin, group
 "deviations"): do a cell's neighbours share its deviation under each label, and the label it is most hypomethylated
 and most hypermethylated under?
 
@@ -12,7 +12,7 @@ can come from what any set of regions of that kind would show (gene bodies as a 
 So each file F also gets deviation_shuffles shuffled copies, F__shuffled<k> (k = 1 ...): the same regions with the
 label column permuted over them (seed k, the same for every run, so runs and methods share the same copies). A label
 keeps its number of regions but gets other regions of the file. The shuffled copies' columns are made like F's (no
-"all": it would equal F's), and the metric engine compares F's metrics with theirs (metrics.shuffle_contrasts).
+"all": it would equal F's), and the metric engine compares F's metrics with theirs (report.shuffle_contrasts).
 
 Which bins are under a label. A model bin is under label L of file F when one of the bin's reference CGs lies in a
 region of F labelled L (run_reader.py). A bin can be under several labels; F's regions as a whole form one more label,
@@ -67,7 +67,7 @@ from template_mc.io import bed
 
 from template_mc import run_reader
 
-from template_mc.judge import metrics
+from template_mc.judge import declare
 from template_mc.util import workers as W
 from template_mc.run_reader import ModelBins
 from template_mc.util.numerics import ranges, sigmoid
@@ -107,8 +107,8 @@ def declared_labels(files: list[str]) -> dict[str, list[str]]:
     bed.file_names(files, "[benchmark] deviations")         # stops on two files with the same name
     out = {file_name(f): labels_of(f) for f in files}
     assert len(out) == len(files), "[benchmark] deviations: two files whose names become the same column name"
-    taken = [f for f in out if metrics.SHUFFLED in f]
-    assert not taken, f"[benchmark] deviations: {taken}: {metrics.SHUFFLED!r} in a file name is kept for shuffled copies"
+    taken = [f for f in out if declare.SHUFFLED in f]
+    assert not taken, f"[benchmark] deviations: {taken}: {declare.SHUFFLED!r} in a file name is kept for shuffled copies"
     return out
 
 
@@ -128,12 +128,12 @@ def shuffled(intervals: pl.DataFrame, k: int) -> pl.DataFrame:
 
 
 def sources(files: list[str], shuffles: int = 0) -> list[Source]:
-    """Each file, then its shuffled copies F__shuffled1 ... (metrics.shuffled_name)."""
+    """Each file, then its shuffled copies F__shuffled1 ... (declare.shuffled_name)."""
     out = []
     for f in files:
         t = bed.read(Path(f)).intervals
         out.append(Source(file_name(f), t))
-        out += [Source(metrics.shuffled_name(file_name(f), k), shuffled(t, k), with_all=False)
+        out += [Source(declare.shuffled_name(file_name(f), k), shuffled(t, k), with_all=False)
                 for k in range(1, shuffles + 1)]
     return out
 
@@ -251,7 +251,7 @@ def run(s: Settings, files: list[str], min_calls: int = 20, log=print, shuffles:
         log(f"deviations: {empty.height} labels have no bins (no reference CG of their regions in the run's bins; "
             f"check the chromosome names): {shown}")
     rows = np.flatnonzero(run_.scored)
-    real = sum(1 for f, lab in columns if metrics.SHUFFLED not in f and lab != ALL)
+    real = sum(1 for f, lab in columns if declare.SHUFFLED not in f and lab != ALL)
     log(f"deviations: {len(rows):,} cells, {real} labels in {len(files)} files"
         + (f" and their {shuffles} shuffled copies each" if shuffles else ""))
     sums = cell_sums(run_, rows, indptr, indices, len(columns), out, log)

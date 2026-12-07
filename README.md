@@ -564,7 +564,7 @@ Deviations are relative. The level is fitted from all of a cell's bins, so the d
 
 **Outputs.**
 - Each judged run gets `benchmarks/`, holding `benchmarks.tsv` (the metrics' rows, then the scripts'), `cells.tsv` (the cells judged: per cell, whether the run embedded it and whether it is in the cells of each partition's twin metrics and each region file's metrics), `judged.json` (what the judging was made from: the run's stages, its `[benchmark]` settings and its split column) and, with scripts, `context.json` and one table per script.
-- `runs/<name>__benchmarks/benchmarks.tsv` has every run's metrics.
+- `runs/<name>__benchmarks/benchmarks.tsv` has every run's metrics. Besides a row's name (`metric`), four columns say what the row is, so that scripts need not take names apart: `base` (the metric's own name), `stat` (`value` for the metric's value, or `observed`, `neighbours`, `random` for the unscored rows beside it), and `by` and `by_value` (the `[benchmark] by` column and value the row is restricted to; empty over all cells).
 - `runs/<name>__benchmarks/summary.tsv` has one row per metric (category, group, name, target), one column per run, and the `floor_log` column (see "Floors").
 - `runs/<name>__benchmarks/categories.tsv` counts each variant's metrics better, worse and within the floor, per category.
 - `runs/<name>__benchmarks/variants.tsv` has one row per run: what it sets, its role (base, seed floor, variant, variant seed) and the run a seed copy copies, design warnings, and whether it was judged or failed.

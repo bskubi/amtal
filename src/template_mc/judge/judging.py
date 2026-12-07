@@ -25,7 +25,7 @@ from numpy.typing import NDArray
 
 from template_mc.io import cells as C
 from template_mc.io.settings import Settings
-from template_mc.judge import metrics
+from template_mc.judge import declare, metrics, report
 
 
 # ---- reading tables -------------------------------------------------------------------------------------------------
@@ -87,7 +87,7 @@ def half_cell_table(s: Settings, half_cells: Path) -> pl.DataFrame:
 # ---- judging a run ---------------------------------------------------------------------------------------------------
 @dataclass
 class Judged:
-    """What judge_run made: the metric rows (metrics.COLUMNS) and the record of the cells judged (written as
+    """What judge_run made: the metric rows (report.COLUMNS) and the record of the cells judged (written as
     <run>/benchmarks/cells.tsv)."""
     rows: pl.DataFrame
     record: pl.DataFrame
@@ -127,7 +127,7 @@ def judge_run(s: Settings, decls: list[dict], twins: dict[str, tuple[Path, Path]
         half = h_all.filter(pl.Series(hin)).select(pl.exclude("^axis.*$"))
         sp.split = axes(h_all)[hin]
     # the twins' departures, for the shared-departures metrics (departures.py)
-    if any(metrics.parse_relation(d["relation"]).kind == "departures" for d in decls):
+    if any(declare.parse_relation(d["relation"]).kind == "departures" for d in decls):
         from template_mc.judge import benchmark
         from template_mc.judge.departures import Departures
         for p, pair in benchmark.twins_of(s).items():
@@ -138,10 +138,7 @@ def judge_run(s: Settings, decls: list[dict], twins: dict[str, tuple[Path, Path]
             except AssertionError as e:                 # a twin run not finished: its metrics are not available
                 log(f"shared departures on {p}: not available ({e})")
     rows = metrics.judge(decls, table, pool, judged, half, sp, b.neighbours, log)
-    if b.deviations and b.deviation_shuffles:           # the deviation metrics read against shuffled labels
-        from template_mc.judge.deviations import declared_labels
-        rows = metrics.shuffle_contrasts(rows.select(pl.lit(s.run.name).alias("run"), pl.all()),
-                                         declared_labels(list(b.deviations)), b.deviation_shuffles).drop("run")
+    rows = report.shuffle_contrasts(rows, decls, b.deviation_shuffles)      # deviations against shuffled labels
     return Judged(rows, _cell_record(s, cells, placed, sp, h_all, hin))
 
 

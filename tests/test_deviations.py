@@ -10,7 +10,7 @@ from template_mc.judge import benchmark
 
 from template_mc.judge import deviations
 
-from template_mc.judge import metrics
+from template_mc.judge import declare, metrics, report
 
 from template_mc import pipeline
 from template_mc.run_reader import ModelBins
@@ -116,20 +116,29 @@ def test_shuffled_copies_keep_each_labels_regions_count(tmp_path) -> None:
     assert ("kinds", "all") in cols and ("kinds__shuffled1", "all") not in cols
 
 
+def contrast_rows(labels: list[str], shuffles: int, values: dict[tuple[str, str | None], float]):
+    """The metrics of file f and its shuffled copies (declare._deviation_metrics), and their rows for run r with the
+    given values: {(metric name, by value of column period or None): value}."""
+    decls = [d for k in range(shuffles + 1) for d in declare._deviation_metrics("f", labels, k)]
+    rows = [{"run": "r", "category": "biological",
+             **report.row(d, None if by is None else "period", by, report.VALUE, values[(d["name"], by)], 10,
+                          f"target {d['target']}")}
+            for d in decls for by in (None, "early") if (d["name"], by) in values]
+    return decls, pl.DataFrame(rows).select("run", *report.COLUMNS)
+
+
 def test_shuffle_contrasts_divide_by_the_copies_geometric_mean() -> None:
     """Over shuffled = the file's ratio / the geometric mean of its copies'; the plain and copy rows lose their
     target (context); the file's median row is the median over labels."""
-    rows = []
-    for m, v in [("f a: deviation difference ratio", 0.5), ("f__shuffled1 a: deviation difference ratio", 0.8),
-                 ("f__shuffled2 a: deviation difference ratio", 1.25), ("f b: deviation difference ratio", 0.9),
-                 ("f__shuffled1 b: deviation difference ratio", 0.9), ("f__shuffled2 b: deviation difference ratio", 0.9),
-                 ("f: same top hyper label ratio", 2.0), ("f__shuffled1: same top hyper label ratio", 1.0),
-                 ("f__shuffled2: same top hyper label ratio", 1.0)]:
-        target = "above" if "top" in m else "below"
-        rows.append({"run": "r", "benchmark": "deviations", "category": "biological", "metric": m, "target": target,
-                     "value": v, "n": 10, "note": f"target {target}"})
-    t = pl.DataFrame(rows)
-    out = metrics.shuffle_contrasts(t.select("run", *metrics.COLUMNS), {"f": ["a", "b"]}, 2)
+    values: dict[tuple[str, str | None], float] = {
+        ("f a: deviation difference ratio", None): 0.5, ("f__shuffled1 a: deviation difference ratio", None): 0.8,
+              ("f__shuffled2 a: deviation difference ratio", None): 1.25, ("f b: deviation difference ratio", None): 0.9,
+              ("f__shuffled1 b: deviation difference ratio", None): 0.9,
+              ("f__shuffled2 b: deviation difference ratio", None): 0.9, ("f: same top hyper label ratio", None): 2.0,
+              ("f__shuffled1: same top hyper label ratio", None): 1.0,
+              ("f__shuffled2: same top hyper label ratio", None): 1.0}
+    decls, rows = contrast_rows(["a", "b"], 2, values)
+    out = report.shuffle_contrasts(rows, decls, 2)
     v = {m: x for m, x in out.select("metric", "value").iter_rows()}
     assert v["f a: deviation difference ratio over shuffled"] == pytest.approx(0.5)     # 0.8 x 1.25 = 1
     assert v["f b: deviation difference ratio over shuffled"] == pytest.approx(1.0)
@@ -155,13 +164,11 @@ def test_real_labels_beat_their_shuffles_on_the_fake(tmp_path) -> None:
 
 def test_shuffle_contrasts_per_by_value() -> None:
     """With [benchmark] by, each by row gets its own contrast and median."""
-    rows = []
-    for sfx, real in (("", 0.5), (" [period early]", 0.25)):
-        for m, v in [(f"f a: deviation difference ratio{sfx}", real),
-                     (f"f__shuffled1 a: deviation difference ratio{sfx}", 1.0)]:
-            rows.append({"run": "r", "benchmark": "deviations", "category": "biological", "metric": m,
-                         "target": "below", "value": v, "n": 10, "note": "target below"})
-    out = metrics.shuffle_contrasts(pl.DataFrame(rows).select("run", *metrics.COLUMNS), {"f": ["a"]}, 1)
+    values = {("f a: deviation difference ratio", None): 0.5, ("f__shuffled1 a: deviation difference ratio", None): 1.0,
+              ("f a: deviation difference ratio", "early"): 0.25,
+              ("f__shuffled1 a: deviation difference ratio", "early"): 1.0}
+    decls, rows = contrast_rows(["a"], 1, values)
+    out = report.shuffle_contrasts(rows, decls, 1)
     v = {m: x for m, x in out.select("metric", "value").iter_rows()}
     assert v["f a: deviation difference ratio over shuffled [period early]"] == pytest.approx(0.25)
     assert v["f: median label deviation difference over shuffled [period early]"] == pytest.approx(0.25)

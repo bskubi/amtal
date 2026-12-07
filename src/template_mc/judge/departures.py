@@ -21,7 +21,7 @@ stratum, e.g. its embryo) and R(i) every other pool cell of the stratum:
   rho_N = sum_i sum_{j in N(i)} D_i . D_j / sum_i sum_{j in N(i)} S_i . S_j
   rho_R = sum_i mean_{j in R(i)} D_i . D_j / sum_i mean_{j in R(i)} S_i . S_j: what random cells of the stratum
           share (in one embryo: the day's and the embryo's own departures, anything common to its cells)
-  value = exp(rho_N - rho_R) (metrics.departure_rows): the excess rho_N - rho_R on the log scale the scores read, so
+  value = exp(rho_N - rho_R) (report.departure_rows): the excess rho_N - rho_R on the log scale the scores read, so
           1 when neighbours share no more than random cells of their stratum, above 1 for cell state. A difference
           and not a ratio, because rho_R can be about 0 (a stratum of many cell states sharing little on average).
 The two directions' sums are added. Means over R(i) come from each stratum's totals:
