@@ -31,7 +31,7 @@ Outputs (in the output folder)
   igv_session.xml               every track, for IGV Desktop (File > Open Session); IGV-Web: load tracks/*.bb with
                                 Tracks > Local File instead
   chrom.sizes                   the chromosome sizes in the bigBeds, for the chromosomes the tree covers: as
-                                given (pipeline.export_tree says from where), else each chromosome's last CG + 2
+                                given (run_folder.export_tree says from where), else each chromosome's last CG + 2
 """
 import gzip
 import re
@@ -44,7 +44,7 @@ import polars as pl
 import pybigtools
 
 from template_mc.io import bed
-LAYOUT = 4                  # version of the browser files' layout: part of the up-to-date stamp (pipeline.export_tree),
+LAYOUT = 4                  # version of the browser files' layout: part of the up-to-date stamp (run_folder.export_tree),
                             # so raise it whenever export changes what it writes
 PALETTE = ["31,119,180", "255,127,14", "44,160,44", "214,39,40", "148,103,189", "140,86,75", "227,119,194",
            "127,127,127", "188,189,34", "23,190,207", "174,199,232", "255,187,120", "152,223,138", "255,152,150",

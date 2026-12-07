@@ -40,14 +40,14 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
-from template_mc.method import amethyst
+from template_mc.calls import amethyst
 
 from template_mc.method import embedding
 
 from template_mc import run_reader
 
 from template_mc.method import templates
-from template_mc.method.amethyst import CellCalls
+from template_mc.calls.amethyst import CellCalls
 from template_mc.io.cells import LEARNS
 from template_mc.run_reader import FinishedRun
 from template_mc.io.settings import Settings
@@ -187,7 +187,7 @@ def prepare_halves(run: FinishedRun, H: NDArray, parent: NDArray[np.int64]) -> N
     design = pl.concat([run.cells.filter(pl.Series(ok)), halves_design], how="vertical_relaxed")
     x, _ = embedding.prepare(np.vstack([run.coefficients[ok], H[good]]), design, run.s.design, run.agreement,
                              run.s.method.agreement_power)
-    run_coords = np.load(run.folder("embedding") / "coords.npy")
+    run_coords = np.asarray(run.embedding.coords)
     assert np.allclose(x[:ok.sum()], run_coords[ok], atol=1e-5), "split cells: the run's coordinates changed"
     half_x = np.full(H.shape, np.nan)
     half_x[good] = x[ok.sum():]

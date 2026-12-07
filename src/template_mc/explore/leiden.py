@@ -244,7 +244,7 @@ def _umaps(s: Settings, table: pl.DataFrame, x: np.ndarray, labels: dict, summar
     """umap/: the embedding's UMAP coloured by seed 0 of each combination (plots.umap_panels)."""
     try:
         from template_mc.io import plots
-        from template_mc.pipeline import umap_layout
+        from template_mc.run_folder import umap_layout
         from template_mc.io.settings import UmapColor
         xy = umap_layout(x, s.run.seed)
     except ImportError:

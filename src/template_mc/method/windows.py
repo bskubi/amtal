@@ -29,43 +29,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import NDArray
 
-from template_mc.method import amethyst
-from template_mc.method.amethyst import CellCalls
 from template_mc.io.reference import PerCG
-from template_mc.util.workers import Workers
-
-POOL_CHUNK = 128         # the fewest cells read at a time for the pooled levels (amethyst.chunk_cells: more with many
-#                          workers); memory is about the chunk x calls per cell x 5 bytes
-
-
-# ---- pooled level ---------------------------------------------------------------------------------------------------
-def _cell_cgs(state: NDArray[np.int64], row: int, calls: CellCalls) -> tuple[NDArray[np.int32], NDArray[np.uint8]]:
-    """A cell's calls (in a worker) as (CG index among all chromosomes' CGs, methylated), compact: 5 bytes a call.
-    state: each chromosome's offset, its first CG's index among all CGs."""
-    return (state[calls.chrom] + calls.cg).astype(np.int32), calls.m.astype(np.uint8)
-
-
-def pooled(cells_rows: NDArray[np.int64], h5: list[str], datasets: list[str], cgs: PerCG, base: int, workers: int,
-           log=print) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """Methylated calls and calls per CG (the chromosomes of cgs one after another) over the given rows of the cells
-    table (h5, datasets: every row's h5 file and dataset)."""
-    sizes = np.array([len(p) for p in cgs.values()], np.int64)
-    offsets = np.r_[0, np.cumsum(sizes)[:-1]]
-    total = int(sizes.sum())
-    m, n = np.zeros(total, np.int64), np.zeros(total, np.int64)
-    chunk = amethyst.chunk_cells(workers, POOL_CHUNK)
-    with Workers(workers, {"fn_state": offsets, "cgs": cgs, "base": base}) as pool:
-        for a in range(0, len(cells_rows), chunk):
-            part = amethyst.map_cells(pool, _cell_cgs, list(cells_rows[a:a + chunk]), h5, datasets)
-            idx = np.concatenate([p[0] for p in part])
-            methylated = np.concatenate([p[1] for p in part]) > 0
-            n += np.bincount(idx, minlength=total)
-            m += np.bincount(idx[methylated], minlength=total)
-            done = min(a + chunk, len(cells_rows))
-            if done == len(cells_rows) or (a // chunk) % 20 == 0:
-                log(f"  pooled level: {done:,} of {len(cells_rows):,} cells")
-    return m, n
-
 
 # ---- breaks and windows (one chromosome) ----------------------------------------------------------------------------
 def break_scores(pos: NDArray[np.int64], m: NDArray, n: NDArray, dense: int, dense_bp: int,
@@ -214,3 +178,41 @@ def count_snapped(indptr: NDArray[np.int64], index: NDArray, m: NDArray, n: NDAr
         if b == n_cells or (a // chunk) % 25 == 0:
             log(f"  region counts: {b:,} of {n_cells:,} cells")
     return out_m, out_n
+
+
+# ---- the model's bins ------------------------------------------------------------------------------------------------
+class ModelBins(NamedTuple):
+    """The model's bins, made from the cache's windows (model_bins)."""
+    of_window: NDArray[np.int64]     # each window's model bin, -1 for a window not kept
+    cgs: NDArray[np.int64]           # each bin's reference CGs (w_j)
+    chrom: NDArray[np.int64]         # each bin's chromosome, as its index in the reference's chromosome order
+    start: NDArray[np.int64]         # each bin's start
+    pooled: int                      # the most windows one bin sums
+
+
+def model_bins(chrom: NDArray, start: NDArray, cgs: NDArray, keep: NDArray[np.bool_] | None = None,
+               bin_bp: int | None = None) -> ModelBins:
+    """The model's bins from the windows (each one's chromosome index, start and reference CGs). keep: the windows a
+    run sees (None: all; a run on one half of a genome partition keeps that half's). bin_bp None: the bins are the
+    kept windows, one to one; a number: the bins are bin_bp tiles, each the sum of the kept windows that start in
+    it. Bins are numbered along the chromosomes."""
+    keep = np.ones(len(cgs), bool) if keep is None else np.asarray(keep, bool)
+    assert len(keep) == len(cgs), f"keep has {len(keep)} windows, there are {len(cgs)}"
+    if bin_bp is None:
+        of_kept = np.arange(int(keep.sum()))
+        bin_chrom, bin_start = chrom[keep].astype(np.int64), start[keep].astype(np.int64)
+    else:
+        # one key per (chromosome, tile): the chromosome in the high bits, so keys sort along the genome
+        key = chrom[keep].astype(np.int64) * (1 << 40) + start[keep] // bin_bp
+        uniq, of_kept = np.unique(key, return_inverse=True)
+        bin_chrom, bin_start = (uniq >> 40).astype(np.int64), (uniq & ((1 << 40) - 1)) * bin_bp
+    of_window = np.full(len(cgs), -1, np.int64)
+    of_window[keep] = of_kept
+    return ModelBins(of_window, np.bincount(of_kept, weights=cgs[keep]).astype(np.int64), bin_chrom, bin_start,
+                     int(np.bincount(of_kept).max(initial=1)))
+
+
+def sample_rows(rows: NDArray[np.int64], k: int) -> NDArray[np.int64]:
+    """Up to k of the rows, drawn with a fixed seed and returned in order: the train cells whose calls are pooled
+    for the breaks. The seed is fixed (not [run] seed), so every run of the same cells table has the same windows."""
+    return np.sort(np.random.default_rng(0).choice(rows, min(k, len(rows)), replace=False))

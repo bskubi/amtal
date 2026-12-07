@@ -62,7 +62,6 @@ it belongs to. Only the per-bin values (b_j and the loadings' values) are fitted
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import scipy.linalg
@@ -266,13 +265,9 @@ class Model:
         return Model, {"loadings": self.loadings, "intercepts": self.intercepts, "penalty": self.penalty}
 
 
-def load_models(folder: Path, ridge: float) -> list[Model]:
-    """Both folds' models from a model stage's folder, with the ridge penalty of [method] ridge."""
-    models = []
-    for f in (0, 1):
-        L = np.load(Path(folder) / f"fold{f}_loadings.npy", mmap_mode="r")
-        models.append(Model(L, np.load(Path(folder) / f"fold{f}_intercepts.npy"), ridge_penalty(L, ridge)))
-    return models
+def model(loadings: NDArray, intercepts: NDArray, ridge: float) -> Model:
+    """A fold's model from its fitted loadings and intercepts, with the ridge penalty of [method] ridge."""
+    return Model(loadings, intercepts, ridge_penalty(loadings, ridge))
 
 
 def ridge_penalty(loadings: NDArray, ridge: float) -> NDArray[np.float64]:

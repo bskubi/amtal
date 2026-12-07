@@ -8,12 +8,20 @@ PKG = Path(__file__).resolve().parents[1] / "src" / "template_mc"
 LAYERS = {                      # top-level name under template_mc -> layer
     "util": 0,
     "io": 1, "regions": 1,      # reading and writing; the region builders only read and write files
-    "method": 2,
-    "pipeline": 3, "run_reader": 3, "spec": 3,
-    "judge": 4,
-    "explore": 5, "setup": 5,
-    "cli": 6,
+    "method": 2,                # the maths
+    "calls": 3,                 # the cells' calls: h5 tables read, the calls cache
+    "stages": 4, "pipeline": 4, "run_folder": 4, "run_reader": 4, "spec": 4,
+    "judge": 5,
+    "explore": 6, "setup": 6,
+    "cli": 7,
 }
+# method/ is the maths: it reads no files and knows no stages. From the package it may import its own modules,
+# util.numerics, and these names only (plain records, a column name, pure helpers):
+METHOD_MAY_IMPORT = {"template_mc.io.settings": {"Design", "Tree"}, "template_mc.io.cells": {"LEARNS"},
+                     "template_mc.io.reference": {"PerCG", "labels_of_cgs"}}
+# ... and, until the passes over bins and cells share one helper, the worker pool in these two modules
+METHOD_USES_WORKERS = {"templates.py", "embedding.py"}
+METHOD_NOT = {"h5py", "pathlib", "os", "shutil", "json", "tomllib"}    # no files, no folders
 
 
 def layer_of(module: str) -> int:
@@ -57,3 +65,26 @@ def test_architecture_lists_every_module() -> None:
     listed = set(re.findall(r"^\| `([\w/]+\.py)` \|", text, re.M))
     actual = {str(p.relative_to(PKG)) for p in PKG.rglob("*.py") if p.name != "__init__.py"}
     assert listed == actual, f"missing: {sorted(actual - listed)}; gone: {sorted(listed - actual)}"
+
+
+def test_method_is_maths_only() -> None:
+    """method/ imports no file or folder modules and, from the package, only its own modules, util.numerics and the
+    few names of METHOD_MAY_IMPORT."""
+    bad = []
+    for path in (PKG / "method").glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import) else
+                     [node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
+            for name in names:
+                if name.split(".")[0] in METHOD_NOT:
+                    bad.append(f"{path.name} imports {name}")
+                if not name.startswith("template_mc") or name.startswith(("template_mc.method", "template_mc.util.numerics")):
+                    continue
+                if name == "template_mc.util.workers" or (name == "template_mc.util" and path.name in METHOD_USES_WORKERS):
+                    if path.name not in METHOD_USES_WORKERS:
+                        bad.append(f"{path.name} imports the worker pool")
+                    continue
+                imported = {a.name for a in node.names} if isinstance(node, ast.ImportFrom) else set()
+                if not imported or not imported <= METHOD_MAY_IMPORT.get(name, set()):
+                    bad.append(f"{path.name} imports {sorted(imported) or name} from {name}")
+    assert not bad, "\n".join(bad)

@@ -70,7 +70,7 @@ JOBS_PER_WORKER = 4                 # jobs per worker in each chunk of an h5 pas
 
 
 def chunk_cells(workers: int, least: int) -> int:
-    """How many cells an h5 pass (cache.py, windows.pooled) reads at a time: at least `least`, and enough for
+    """How many cells an h5 pass (cache.py, pooled) reads at a time: at least `least`, and enough for
     JOBS_PER_WORKER jobs of JOB_CELLS cells per worker. A pass waits for the whole chunk before starting the next, and
     a chunk's cells usually come from one or two h5 files (the cells table lists one file's cells together); a chunk
     of `least` cells would then make only a few jobs, and the other workers would wait. Memory holds one chunk's
@@ -101,3 +101,36 @@ def map_cells[S, R](pool: Workers, fn: Callable[[S, int, CellCalls], R], rows: S
     jobs = [(path, cells[a:a + JOB_CELLS]) for path, cells in files.items() for a in range(0, len(cells), JOB_CELLS)]
     result = dict(pair for part in pool.map(run_job, [(fn, j) for j in jobs]) for pair in part)
     return [result[int(r)] for r in rows]
+
+
+# ---- pooled calls over many cells (stage breaks) ---------------------------------------------------------------------
+POOL_CHUNK = 128         # the fewest cells read at a time for the pooled levels (chunk_cells: more with many
+#                          workers); memory is about the chunk x calls per cell x 5 bytes
+
+
+def _cell_cgs(state: NDArray[np.int64], row: int, calls: CellCalls) -> tuple[NDArray[np.int32], NDArray[np.uint8]]:
+    """A cell's calls (in a worker) as (CG index among all chromosomes' CGs, methylated), compact: 5 bytes a call.
+    state: each chromosome's offset, its first CG's index among all CGs."""
+    return (state[calls.chrom] + calls.cg).astype(np.int32), calls.m.astype(np.uint8)
+
+
+def pooled(cells_rows: NDArray[np.int64], h5: list[str], datasets: list[str], cgs: PerCG, base: int, workers: int,
+           log=print) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Methylated calls and calls per CG (the chromosomes of cgs one after another) over the given rows of the cells
+    table (h5, datasets: every row's h5 file and dataset)."""
+    sizes = np.array([len(p) for p in cgs.values()], np.int64)
+    offsets = np.r_[0, np.cumsum(sizes)[:-1]]
+    total = int(sizes.sum())
+    m, n = np.zeros(total, np.int64), np.zeros(total, np.int64)
+    chunk = chunk_cells(workers, POOL_CHUNK)
+    with Workers(workers, {"fn_state": offsets, "cgs": cgs, "base": base}) as pool:
+        for a in range(0, len(cells_rows), chunk):
+            part = map_cells(pool, _cell_cgs, list(cells_rows[a:a + chunk]), h5, datasets)
+            idx = np.concatenate([p[0] for p in part])
+            methylated = np.concatenate([p[1] for p in part]) > 0
+            n += np.bincount(idx, minlength=total)
+            m += np.bincount(idx[methylated], minlength=total)
+            done = min(a + chunk, len(cells_rows))
+            if done == len(cells_rows) or (a // chunk) % 20 == 0:
+                log(f"  pooled level: {done:,} of {len(cells_rows):,} cells")
+    return m, n

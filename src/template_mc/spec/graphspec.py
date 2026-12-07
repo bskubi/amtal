@@ -156,7 +156,7 @@ def spec(s: Settings | None = None) -> Headway:
     SD = f"{MT}.io.settings:Design"
     reads = G.symbol("reads", r"\mu_{i\cdot},\ \tau_{i\cdot}", "h5 reads", "each cell's h5 table: per position, "
                      "methylated reads (c) and unmethylated reads (t), no strand", dims=(i,), role="input",
-                     code=f"{MT}.method.amethyst:cell_calls")
+                     code=f"{MT}.calls.amethyst:cell_calls")
     pos = G.symbol("pos", r"\mathrm{pos}_c", "reference CGs", "the position of every CG of the reference genome, on "
                    "the chromosomes used", dims=(c,), role="input", code=f"{MT}.io.reference:load_cgs")
     D = G.symbol("D", r"\mathcal{D}", "cells table", "one row per cell: its h5 file and dataset, split, fold and "
@@ -217,7 +217,7 @@ def spec(s: Settings | None = None) -> Headway:
          "leaves a node in which no label reaches min_cgs as it is, and later such sources leave it too (it is "
          "frozen); a drop_unlabeled source still splits a frozen node. Every leaf is a region set.",
          inputs=[lab, order, min_cgs, sources], outputs=[leaf],
-         code=[f"{MT}.method.tree:split_tree", f"{MT}.method.tree:build", f"{MT}.pipeline:run_tree"], group=T,
+         code=[f"{MT}.method.tree:split_tree", f"{MT}.method.tree:build", f"{MT}.stages:tree"], group=T,
          condition="region_sets is None")
 
     # ================= stage: breaks =================
@@ -232,7 +232,7 @@ def spec(s: Settings | None = None) -> Headway:
          "A cell's h5 rows on both strands of a CG are taken together: a row at position $\\mathrm{pos}_c$ is the "
          "+ strand C, one at $\\mathrm{pos}_c + 1$ the − strand C; a row on neither is not a call. A CG whose reads "
          "disagree is left out.",
-         inputs=[reads, pos, base], outputs=[y], code=[f"{MT}.method.amethyst:cell_calls", f"{MT}.method.amethyst:binary"],
+         inputs=[reads, pos, base], outputs=[y], code=[f"{MT}.calls.amethyst:cell_calls", f"{MT}.calls.amethyst:binary"],
          group=BR, where={r"\mu_{ic},\ \tau_{ic}": "methylated reads and all reads at CG $c$, both strands together "
                           "(positions shifted by the position base $o$)"})
     S = G.symbol("S", r"\mathcal{P}", "pooled cells", "the train cells whose calls are pooled for the breaks",
@@ -243,12 +243,12 @@ def spec(s: Settings | None = None) -> Headway:
          "Up to [windows] cells train cells, drawn with a fixed seed (not [run] seed), so every run of the same cells "
          "table has the same windows. All train cells are eligible, whatever a sweep's fractions, so runs on "
          "fractions share the windows and the calls cache.",
-         inputs=[D, pool_cells], outputs=[S], code=f"{MT}.pipeline:breaks_sample", group=BR)
+         inputs=[D, pool_cells], outputs=[S], code=[f"{MT}.method.windows:sample_rows", f"{MT}.stages:breaks_sample"], group=BR)
     Mc = G.symbol("Mc", r"M_c,\ N_c", "pooled calls", "methylated calls and calls at CG $c$ over the pooled cells",
                   dims=(c,))
     G.op("pooled", "pooled levels", r"M_c = \sum_{i \in \mathcal{P}} y_{ic}, \qquad N_c = \sum_{i \in \mathcal{P}} "
          r"[y_{ic} \text{ is a call}]", "The pooled level of each CG is $M_c / N_c$.",
-         inputs=[y, S], outputs=[Mc], code=f"{MT}.method.windows:pooled", group=BR)
+         inputs=[y, S], outputs=[Mc], code=f"{MT}.calls.amethyst:pooled", group=BR)
     brk = G.symbol("breaks", r"\beta_c", "break", "1 if the gap between CG $c$ and the next CG is a break",
                    dims=(c,))
     G.op("breaks", "breaks",
@@ -280,7 +280,7 @@ def spec(s: Settings | None = None) -> Headway:
          "Per chromosome, the CGs between breaks form segments, and each segment is tiled in bp tiles counted from "
          "its first CG: no window crosses a break, and each spans less than bp. The breaks do not depend on bp.",
          inputs=[pos, brk, bp], outputs=[om],
-         code=[f"{MT}.method.windows:window_bins", f"{MT}.method.windows:adaptive_windows", f"{MT}.pipeline:cache_windows"],
+         code=[f"{MT}.method.windows:window_bins", f"{MT}.method.windows:adaptive_windows", f"{MT}.stages:Breaks.windows"],
          group=CA, where={r"\mathrm{seg}(c)": "the segment of CG $c$: the number of breaks before it on its "
                           "chromosome", r"\mathrm{first}(\cdot)": "a segment's first CG"})
     m_io = G.symbol("m_io", r"m_{i\omega},\ n_{i\omega}", "calls per window", "methylated calls and calls of cell "
@@ -290,7 +290,7 @@ def spec(s: Settings | None = None) -> Headway:
          r"\omega(c) = \omega\}",
          "Every cell of the cells table, every chromosome used, whatever part of the genome or share of the cells a "
          "run uses. Stored as compressed rows.",
-         inputs=[y, om], outputs=[m_io], code=[f"{MT}.method.cache:_cell", f"{MT}.method.cache:build", f"{MT}.pipeline:run_calls"],
+         inputs=[y, om], outputs=[m_io], code=[f"{MT}.calls.cache:_cell", f"{MT}.calls.cache:build", f"{MT}.stages:calls"],
          group=CA)
 
     # ================= stage: region_counts =================
@@ -305,7 +305,7 @@ def spec(s: Settings | None = None) -> Headway:
          "The region-set table is the tree's leaves written as a BED file, [data] region_sets, or with neither, "
          "genome blocks of [data] blocks_bp; either way each reference CG takes the label of the interval holding it.",
          inputs=[leaf, region_sets, pos], outputs=[rc],
-         code=[f"{MT}.pipeline:region_set_table", f"{MT}.io.reference:labels_of_cgs", f"{MT}.io.reference:read_intervals"],
+         code=[f"{MT}.stages:region_counts", f"{MT}.io.reference:labels_of_cgs", f"{MT}.io.reference:read_intervals"],
          group=RC)
     ro = G.symbol("ro", r"r(\omega)", "region set of a window", "none if the window is not snapped to a set",
                   dims=(o,))
@@ -327,7 +327,7 @@ def spec(s: Settings | None = None) -> Headway:
          "A run on one half of a genome partition ([run] partition, half) counts only the windows starting in that "
          "half.",
          inputs=[m_io, ro], outputs=[m_ir],
-         code=[f"{MT}.method.windows:count_snapped", f"{MT}.pipeline:run_region_counts#counted = "], group=RC)
+         code=[f"{MT}.method.windows:count_snapped", f"{MT}.stages:region_counts#counted = "], group=RC)
 
     # ================= stage: region_embedding =================
     RE = "region_embedding"
@@ -423,7 +423,7 @@ def spec(s: Settings | None = None) -> Headway:
          r"\eta_{ie} = \big(\hat x_{i\cdot} - \bar{\hat x}\big)^{\!\top} u_e, \qquad e = 1, \dots, E",
          "Fitted on the train cells, applied to every cell. Exact eigenvectors of the train cells' covariance up to "
          "$n_{\\mathrm{exact}}$ region sets; above that, ARPACK's iterative solution for the leading ones.",
-         inputs=[xhat, ell, E, exact], outputs=[eta], code=[f"{EM}:pca", f"{MT}.pipeline:run_region_embedding"],
+         inputs=[xhat, ell, E, exact], outputs=[eta], code=[f"{EM}:pca", f"{MT}.stages:region_embedding"],
          group=RE, where={r"\bar{\hat x}": "the mean of $\\hat x_{i\\cdot}$ over the train cells",
                           "u_e": "eigenvector $e$ of the train cells' covariance of $\\hat x$, largest first"})
 
@@ -437,7 +437,7 @@ def spec(s: Settings | None = None) -> Headway:
          "K-means fitted on the train cells ($n_{\\mathrm{init}}$ starts, the best kept, seeded by [run] seed) and "
          "applied to every cell; named c1, c2, … by their size among the train cells, largest first.",
          inputs=[eta, ell, G_, seed, inits], outputs=[g_i],
-         code=[f"{EM}:kmeans", f"{MT}.pipeline:run_pseudogroups"], group=PG,
+         code=[f"{EM}:kmeans", f"{MT}.stages:pseudogroups"], group=PG,
          where={r"\mu_q": "centre $q$, fitted on the train cells"})
 
     # ================= stage: profiles =================
@@ -452,8 +452,8 @@ def spec(s: Settings | None = None) -> Headway:
          "The model's bins: the cache's windows one to one, or with bin_bp windows pooled by their start into tiles. "
          "On one half of a genome partition, only the windows starting in that half; bins are numbered along the "
          "chromosomes.",
-         inputs=[om, B], outputs=[jb], code=[f"{MT}.method.cache:Calls", f"{MT}.pipeline:model_calls",
-                                             f"{MT}.pipeline:kept_windows"], group=PR,
+         inputs=[om, B], outputs=[jb], code=[f"{MT}.calls.cache:Calls", f"{MT}.method.windows:model_bins",
+                                             f"{MT}.stages:kept_windows"], group=PR,
          where={r"\mathrm{chrom}_\omega,\ \mathrm{start}_\omega": "the window's chromosome and the position of its "
                 "first CG"})
     m_ij = G.symbol("m_ij", r"m_{ij},\ n_{ij}", "calls per bin", "methylated calls and calls of cell $i$ in bin $j$",
@@ -461,7 +461,7 @@ def spec(s: Settings | None = None) -> Headway:
     G.op("cell_bins", "count per bin",
          r"m_{ij} = \sum_{\omega:\, j(\omega) = j} m_{i\omega}, \qquad n_{ij} = \sum_{\omega:\, j(\omega) = j} "
          r"n_{i\omega}", "A cell's calls in the model's bins, read from the calls cache.",
-         inputs=[m_io, jb], outputs=[m_ij], code=f"{MT}.method.cache:Calls.row", group=PR)
+         inputs=[m_io, jb], outputs=[m_ij], code=f"{MT}.calls.cache:Calls.row", group=PR)
     m_jg = G.symbol("m_jg", r"m^{(f)}_{jg},\ n^{(f)}_{jg}", "profiles", "pseudogroup $g$'s methylated calls and calls "
                     "in bin $j$, over fold $f$'s train cells", dims=(j, g), per=f)
     G.op("profiles", "pool pseudogroups",
@@ -471,7 +471,7 @@ def spec(s: Settings | None = None) -> Headway:
          "only its own train cells, so each fold's per-bin values are learned without the other fold's cells. "
          "Pseudogroups are columns, the one with most train cells first; a pseudogroup without train cells has none.",
          inputs=[m_ij, g_i, ell, fi], outputs=[m_jg],
-         code=[f"{MT}.pipeline:run_profiles", f"{MT}.pipeline:_sum_pseudogroup"], group=PR, per=f)
+         code=[f"{MT}.stages:profiles", f"{MT}.method.profiles:pooled", f"{MT}.stages:_sum_pseudogroup"], group=PR, per=f)
 
     # ================= stage: model =================
     MO = "model"
@@ -560,7 +560,7 @@ def spec(s: Settings | None = None) -> Headway:
          r"P^{(f)}_k = \lambda\, \big(s^{(f)}_k\big)^2, \qquad \big(s^{(f)}_k\big)^2 = \frac{1}{J} \sum_j "
          r"\big(L^{(f)}_{jk} - \bar L^{(f)}_k\big)^2",
          "The penalty has the same size relative to each template's own scale: the usual ridge on standardized "
-         "predictors.", inputs=[L, lam], outputs=[P], code=[f"{TP}:ridge_penalty", f"{TP}:load_models"], group=CO,
+         "predictors.", inputs=[L, lam], outputs=[P], code=[f"{TP}:ridge_penalty", f"{TP}:model"], group=CO,
          per=f, where={"J": "the number of bins", r"\bar L^{(f)}_k": "the mean of template $k$'s loadings over "
                        "all bins"})
     c_i = G.symbol("c_i", "c_i", "level", "a cell's overall methylation relative to the bin intercepts of the model "
@@ -584,7 +584,7 @@ def spec(s: Settings | None = None) -> Headway:
          "definite when every $P_k > 0$); otherwise as ordinary least squares with one extra row $\\sqrt{P_k}$ per "
          "template.",
          inputs=[m_ij, b_j, L, P, c_i, fi], outputs=[z, status],
-         code=[f"{TP}:coefficients", f"{TP}:ridge_solve", f"{TP}:score_cell", f"{MT}.pipeline:_coef"], group=CO,
+         code=[f"{TP}:coefficients", f"{TP}:ridge_solve", f"{TP}:score_cell", f"{MT}.stages:_score"], group=CO,
          per=i,
          where={r"L,\ P": "the other fold's loadings (over the cell's covered bins) and penalty",
                 "N_i": "$\\operatorname{diag}(n_{ij})$ over the covered bins",
@@ -607,7 +607,7 @@ def spec(s: Settings | None = None) -> Headway:
          "Fitted on the train cells, applied to every embedded cell, named c1, c2, … by their size among the train "
          "cells, largest first (so test and holdout cells never rename a cluster).",
          inputs=[zhat, ell, C_, seed, inits], outputs=[kappa],
-         code=[f"{EM}:kmeans", f"{MT}.pipeline:run_clusters"], group=CL,
+         code=[f"{EM}:kmeans", f"{MT}.stages:clusters"], group=CL,
          where={r"\mu_q": "centre $q$, fitted on the train cells"})
 
     _register_checks(G)
@@ -628,7 +628,7 @@ def _sigmoid(x: NDArray) -> NDArray[np.float64]:
 
 def check_read_calls() -> None:
     """y_ic as written (all reads methylated: 1; none: 0; mixed: no call), against amethyst.binary."""
-    from template_mc.method import amethyst
+    from template_mc.calls import amethyst
     rng = np.random.default_rng(0)
     cg = rng.integers(0, 15, 60)
     n = rng.integers(0, 3, 60)

@@ -1,4 +1,4 @@
-"""A tour of reading a cell's calls (method/amethyst.py, method/cache.py, stage calls): an h5 table's rows matched to
+"""A tour of reading a cell's calls (calls/amethyst.py, calls/cache.py, stage calls): an h5 table's rows matched to
 the reference CGs on either strand, turned into one binary call per CG, and counted per window. Start it with
 TestLens's "Start tour"; under plain pytest it checks that every step still happens (it is skipped if the
 testlens_tour package is not installed)."""
@@ -6,7 +6,7 @@ import h5py
 import numpy as np
 import pytest
 
-from template_mc.method import amethyst, cache
+from template_mc.calls import amethyst, cache
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

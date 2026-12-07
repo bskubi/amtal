@@ -270,6 +270,8 @@ Each step works on a table with one row per unit or group, so the time grows in 
 
 ## Stages
 
+Each stage is one short function in `src/template_mc/stages.py`, declared with the stages it reads and the settings that change its output; reading that file top to bottom is reading the method as it runs.
+
 | stage | what it makes | redone when |
 |---|---|---|
 | tree | the feature tree's leaves as the region-set table (with a `[tree]` section) | its sources, files, order, min_cgs |

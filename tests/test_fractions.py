@@ -5,7 +5,7 @@ import pytest
 
 from template_mc.io import cells as C
 
-from template_mc import pipeline
+from template_mc import pipeline, stages
 
 from template_mc.judge import sweep
 from template_mc.io.settings import load
@@ -35,8 +35,8 @@ def test_fractions_sample_nested_cells_and_share_the_calls(tmp_path) -> None:
     pipeline.run(pipeline.Context(half, log=lambda _: None))
     t = pl.read_csv(half.run.runs / half.run.name / "cells.tsv", separator="\t")
     status = t["status"].to_numpy()
-    assert set(status[~C.used(b)]) == {pipeline.NOT_SAMPLED}
-    assert (status[C.used(b)] == pipeline.SCORED).mean() > 0.95
+    assert set(status[~C.used(b)]) == {stages.NOT_SAMPLED}
+    assert (status[C.used(b)] == stages.SCORED).mean() > 0.95
     assert C.USED not in t.columns and "fractions used: train 0.5, test 0.25" in \
         (half.run.runs / half.run.name / "summary.txt").read_text()
 

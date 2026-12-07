@@ -13,7 +13,8 @@ import pytest
 
 import fake
 from template_mc.io import bed
-from template_mc import pipeline
+from template_mc import pipeline, run_folder, stages
+from template_mc.io.reference import read_intervals
 from template_mc.method import tree as T
 from template_mc.io.settings import Source, Tree, load
 
@@ -82,7 +83,7 @@ def test_coarser_bins(atlas) -> None:
     """bin_bp 400 pools the windows into fewer, larger bins than bin_bp 200, with the same calls per cell and the same
     reference CGs in all; a run with bin_bp 400 finishes."""
     folder, ctx, info = atlas
-    from template_mc.method.cache import Calls
+    from template_mc.calls.cache import Calls
     calls_folder = ctx.store.folder(info["nodes"]["calls"].key)
     fine, coarse = Calls(calls_folder, None, 200), Calls(calls_folder, None, 400)
     assert coarse.w.sum() == fine.w.sum() and len(coarse.w) < len(fine.w)
@@ -160,7 +161,7 @@ def test_many_labels_keep_combinations_apart(tmp_path) -> None:
         rows += [f"chr1\t{100 + i}\t{101 + i}\tx{i}\n" for i in range(2, 65_535)]
         (tmp_path / f"many{k}.bed").write_text("".join(rows))
         sources[f"many{k}"] = Source(f"many{k}", tmp_path / f"many{k}.bed")
-    tables = T.build(cgs, Tree(tuple(sources), 1, sources))
+    tables = T.build(cgs, Tree(tuple(sources), 1, sources), {k: read_intervals(v.file) for k, v in sources.items()})
     leaf = tables["cg_labels"]["leaf"].to_list()
     assert len(set(leaf)) == 4                                     # every CG its own combination, its own leaf
 
@@ -169,7 +170,7 @@ def test_source_labels_are_its_file_prefixed_by_its_name(tmp_path) -> None:
     """A source reads one file: each CG takes the label of the interval holding it, written <source name>:<label>."""
     cgs = {"chr1": np.array([10, 20, 30, 40, 50], np.int64)}
     (tmp_path / "a.bed").write_text("chr1\t5\t25\tA\nchr1\t25\t45\tB\n")
-    labels, codes = T.source_labels(cgs, Source("s", tmp_path / "a.bed"))
+    labels, codes = T.source_labels(cgs, "s", read_intervals(tmp_path / "a.bed"))
     assert [labels[c] if c >= 0 else "none" for c in codes] == ["s:A", "s:A", "s:B", "s:B", "none"]
 
 
@@ -250,14 +251,14 @@ file = "blocks.bed"
     assert s.data.cells is None
     logs: list[str] = []
     stage = pipeline.build_tree(s, log=logs.append)
-    pipeline.export_tree(s, pipeline.tree_node(s), stage, tmp_path / "view", genome="hg38", log=logs.append)
+    run_folder.export_tree(s, pipeline.tree_node(s), stage, tmp_path / "view", genome="hg38", log=logs.append)
     view = tmp_path / "view"
     assert (view / "tracks" / "level1_blocks.bb").exists() and (view / "tree.txt").exists()
     # the chromosome sizes are [data] chrom_sizes; other sizes given make the files again
     assert (view / "chrom.sizes").read_text() == "".join(f"{c}\t{fake.LENGTH}\n" for c in fake.CHROMS)
     (tmp_path / "other.sizes").write_text("".join(f"{c}\t{fake.LENGTH + 5}\n" for c in fake.CHROMS))
     logs.clear()
-    pipeline.export_tree(s, pipeline.tree_node(s), stage, view, genome="hg38",
+    run_folder.export_tree(s, pipeline.tree_node(s), stage, view, genome="hg38",
                          chrom_sizes_file=tmp_path / "other.sizes", log=logs.append)
     assert not any("up to date" in x for x in logs) and "1000005" in (view / "chrom.sizes").read_text()
     hub = (view / "hub.txt").read_text()
@@ -331,7 +332,7 @@ def test_result_column_names_are_refused(tmp_path) -> None:
 
 def test_rows_without_reads_are_not_calls() -> None:
     """amethyst.binary: a CG whose rows have no reads (c = t = 0) gives no call; others agree or are dropped."""
-    from template_mc.method.amethyst import binary
+    from template_mc.calls.amethyst import binary
     cg, m = binary(np.array([3, 3, 5, 7, 7]), np.array([0, 0, 2, 1, 0]), np.array([0, 0, 2, 1, 1]))
     assert cg.tolist() == [5] and m.tolist() == [1]
 
@@ -381,7 +382,7 @@ def test_workers_share_files(tmp_path) -> None:
 def test_h5_chunks_keep_every_worker_busy() -> None:
     """A chunk of an h5 pass holds JOBS_PER_WORKER jobs per worker even when all its cells come from one h5 file
     (the usual layout: one file's cells listed together)."""
-    from template_mc.method import amethyst
+    from template_mc.calls import amethyst
     from template_mc.util.workers import Workers
 
     class Recorder(Workers):                          # a stand-in pool: records the jobs, runs nothing
@@ -407,13 +408,12 @@ def test_results_are_the_same_on_any_number_of_workers(tmp_path, monkeypatch) ->
     """A run on 1 worker and on 3 workers gives identical stage outputs: the breaks' pooled levels and breaks, the
     calls cache, the region counts, the profiles and the coefficients. Small jobs (4 cells) and chunks (8 cells) make
     each h5 pass many chunks of many jobs."""
-    from template_mc.method import amethyst
-    from template_mc.method import cache
-    from template_mc.method import windows as W
+    from template_mc.calls import amethyst
+    from template_mc.calls import cache
     monkeypatch.setattr(amethyst, "JOB_CELLS", 4)
     monkeypatch.setattr(amethyst, "JOBS_PER_WORKER", 1)
     monkeypatch.setattr(cache, "CHUNK", 8)
-    monkeypatch.setattr(W, "POOL_CHUNK", 8)
+    monkeypatch.setattr(amethyst, "POOL_CHUNK", 8)
     folders = {}
     for workers in (1, 3):
         (tmp_path / f"w{workers}").mkdir()
@@ -435,7 +435,7 @@ def test_results_are_the_same_on_any_number_of_workers(tmp_path, monkeypatch) ->
 
 def test_wrong_reference_stops_after_the_first_chunk(tmp_path, monkeypatch) -> None:
     """The reference check runs on the first chunk of cells, before the rest of the h5 files are read."""
-    from template_mc.method import cache
+    from template_mc.calls import cache
     settings = fake.make(tmp_path, n_cells=48)
     z = np.load(tmp_path / "cpgs.npz")
     np.savez(tmp_path / "cpgs.npz", **{c: z[c] + 5 for c in z.files})
@@ -454,7 +454,7 @@ def test_wrong_reference_stops_after_the_first_chunk(tmp_path, monkeypatch) -> N
 def test_windows_with_many_cgs_widen_the_counts(tmp_path) -> None:
     """[windows] bp large enough for a window to hold more than 255 reference CGs: the cache stores m and n as uint16
     (no overflow), and every cell keeps all its calls."""
-    from template_mc.method import cache
+    from template_mc.calls import cache
     from template_mc.method import windows as W
     s = load(fake.make(tmp_path, n_cells=48))
     ctx = pipeline.Context(s, log=lambda _: None)
@@ -478,8 +478,9 @@ def test_profiles_are_sums_of_the_cells_calls(atlas, tmp_path, monkeypatch) -> N
     folder, ctx, info = atlas
     node = info["nodes"]["profiles"]
     pb = ctx.store.folder(node.key)
-    calls = pipeline.model_calls(ctx.s, ctx.folder(node, "calls"))
-    groups = np.load(ctx.folder(node, "pseudogroups") / "pseudogroups.npy")
+    calls = pipeline.outputs(ctx, info["nodes"], "calls", stages.CallsCache).bins(ctx.s.run.partition, ctx.s.run.half,
+                                                                                 ctx.s.method.bin_bp)
+    groups = pipeline.outputs(ctx, info["nodes"], "pseudogroups", stages.Pseudogroups).pseudogroups
     names = np.load(pb / "columns.npy")
     fold = ctx.cells[ctx.s.design.fold].to_numpy()
 
@@ -497,8 +498,11 @@ def test_profiles_are_sums_of_the_cells_calls(atlas, tmp_path, monkeypatch) -> N
             assert n.sum() > 0
             assert np.array_equal(np.load(pb / f"fold{f}_m.npy")[k], m)
             assert np.array_equal(np.load(pb / f"fold{f}_n.npy")[k], n)
-    monkeypatch.setattr(pipeline, "_profile_dtype", lambda *_: np.uint32)
-    pipeline.run_profiles(ctx, node, tmp_path)
+    from template_mc.method import profiles
+    monkeypatch.setattr(profiles, "count_type", lambda *_: np.uint32)
+    st = stages.STAGES["profiles"]
+    st.fn(ctx, stages.settings_of(st, ctx.s), tmp_path, **{r: stages.STAGES[r].makes.open(ctx.store.folder(k))
+                                                           for r, k in node.inputs.items()})
     for f in (0, 1):
         for what in ("m", "n"):
             wide = np.load(tmp_path / f"fold{f}_{what}.npy")
@@ -509,13 +513,14 @@ def test_interrupted_run_is_made_again(tmp_path, monkeypatch) -> None:
     """A stage that fails leaves no finished folder, only <key>.part; the next run redoes it from the start, reuses
     the stages before it, and leaves no .part folder."""
     settings = fake.make(tmp_path, n_cells=48)
-    real = pipeline.STAGES["model"]
+    import dataclasses
+    real = stages.STAGES["model"]
 
-    def fails(ctx, node, out):
+    def fails(env, p, out, **inputs):
         (out / "half_written.npy").write_text("x")
         raise KeyboardInterrupt                            # e.g. Ctrl-C in the middle of the stage
 
-    monkeypatch.setitem(pipeline.STAGES, "model", fails)
+    monkeypatch.setitem(stages.STAGES, "model", dataclasses.replace(real, fn=fails))
     with pytest.raises(KeyboardInterrupt):
         run(settings)
     s = load(settings)
@@ -523,7 +528,7 @@ def test_interrupted_run_is_made_again(tmp_path, monkeypatch) -> None:
     key = pipeline.plan(s, ctx.cells)["model"].key
     part = ctx.store.folder(key).with_name(key + ".part")
     assert not ctx.store.done(key) and (part / "half_written.npy").exists()
-    monkeypatch.setitem(pipeline.STAGES, "model", real)
+    monkeypatch.setitem(stages.STAGES, "model", real)
     _, info = run(settings)
     assert ctx.store.done(key) and not part.exists()
     assert not (ctx.store.folder(key) / "half_written.npy").exists()
@@ -537,7 +542,7 @@ def test_stage_links_leave_other_entries(atlas) -> None:
     out = folder / "runs" / "default"
     (out / "stages" / "my_notes").mkdir()
     (out / "stages" / "gone").symlink_to(folder)           # a link left by an earlier run: removed
-    pipeline.write_stage_links(out, {name: ctx.store.folder(n.key) for name, n in info["nodes"].items()})
+    run_folder.write_stage_links(out, {name: ctx.store.folder(n.key) for name, n in info["nodes"].items()})
     assert (out / "stages" / "my_notes").is_dir() and not (out / "stages" / "gone").is_symlink()
     (out / "stages" / "my_notes").rmdir()
 

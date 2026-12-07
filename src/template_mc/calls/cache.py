@@ -29,10 +29,10 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
-from template_mc.method import amethyst
-from template_mc.method.amethyst import CellCalls
+from template_mc.calls import amethyst
+from template_mc.calls.amethyst import CellCalls
 from template_mc.io.reference import PerCG
-from template_mc.method.windows import WindowBins
+from template_mc.method.windows import WindowBins, model_bins
 from template_mc.util.workers import Workers, progress
 
 CHUNK = 256              # the fewest cells per part: each part's entries are held in memory once, then written
@@ -154,9 +154,9 @@ def entries(folder: Path) -> tuple[NDArray[np.int64], NDArray[np.uint32], NDArra
 class Calls:
     """Reads a calls cache (memory-mapped) as the model's bins.
 
-    keep: the cache windows the run sees (None: all of them; a run on one half of a partition: pipeline.kept_windows).
-    bin_bp: None, the model's bins are the kept windows, one to one; or a number, the model's bins are bin_bp tiles
-    and each is the sum of the kept windows that start in it. Model bins are numbered along the chromosomes.
+    keep and bin_bp make the model's bins from the cache's windows (windows.model_bins): keep, the windows the run
+    sees (None: all of them; a run on one half of a partition: that half's); bin_bp, None for the windows one to one,
+    or the size of the tiles that pool them.
     Attributes: model_bin (each cache window's model bin, -1 not kept), w (each model bin's reference CGs),
     bin_chrom and bin_start (each model bin's chromosome index and start), pooled (the most windows one model bin
     sums), n_cells."""
@@ -168,25 +168,11 @@ class Calls:
         self.indptr, self.index, self.m, self.n = entries(f)
         meta = np.load(f / "bins" / "meta.npz")
         self.chromosomes = [str(c) for c in meta["chromosomes"]]
-        chrom, start, w = meta["chrom"], meta["start"], meta["w"]
-        self.keep = np.ones(len(w), bool) if keep is None else np.asarray(keep, bool)
-        assert len(self.keep) == len(w), f"{f}: keep has {len(self.keep)} windows, the cache {len(w)}"
         self.n_cells = len(self.indptr) - 1
-        if bin_bp is None:
-            model_bin = np.arange(int(self.keep.sum()))
-            self.bin_chrom, self.bin_start = chrom[self.keep].astype(np.int64), start[self.keep].astype(np.int64)
-        else:
-            # one key per (chromosome, tile): the chromosome in the high bits, so keys sort along the genome
-            key = chrom[self.keep].astype(np.int64) * (1 << 40) + start[self.keep] // bin_bp
-            uniq, model_bin = np.unique(key, return_inverse=True)
-            self.bin_chrom = (uniq >> 40).astype(np.int64)
-            self.bin_start = (uniq & ((1 << 40) - 1)) * bin_bp
-        self.model_bin = np.full(len(w), -1, np.int64)
-        self.model_bin[self.keep] = model_bin
-        self.w = np.bincount(model_bin, weights=w[self.keep]).astype(np.int64)
-        self.pooled = int(np.bincount(model_bin).max(initial=1))
+        bins = model_bins(meta["chrom"], meta["start"], meta["w"], keep, bin_bp)
+        self.model_bin, self.w, self.bin_chrom, self.bin_start, self.pooled = bins
 
-    PARTS = ("indptr", "keep", "model_bin", "w", "bin_chrom", "bin_start", "pooled")
+    PARTS = ("indptr", "model_bin", "w", "bin_chrom", "bin_start", "pooled")
 
     def worker_parts(self) -> tuple:
         """How worker processes get this reader (workers.py): its computed arrays, which they share as files, and a

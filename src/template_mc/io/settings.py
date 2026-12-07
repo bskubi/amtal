@@ -124,7 +124,7 @@ class Method:
 @dataclass(frozen=True)
 class Outputs:
     """[outputs]: what is made from the finished embedding, for looking at it and judging it. None of it is part of
-    the embedding: changing these remakes only the clusters stage and the run folder (pipeline.py)."""
+    the embedding: changing these remakes only the clusters stage and the run folder (stages.py, run_folder.py)."""
     clusters: int = 100                # k-means clusters of the final embedding (the benchmarks' state without labels)
     umap: bool = False                 # add a UMAP layout to the run's cells.tsv
     umap_colors: tuple[UmapColor, ...] = ()   # cells.tsv columns: one UMAP plot coloured by each (plots.py)

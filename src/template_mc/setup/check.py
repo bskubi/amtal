@@ -122,8 +122,8 @@ def _cells(s, r: Report) -> pl.DataFrame | None:
 
 
 def _h5(s, t: pl.DataFrame, r: Report) -> None:
-    from template_mc.method import amethyst
-    from template_mc.method.cache import check_reference_match
+    from template_mc.calls import amethyst
+    from template_mc.calls.cache import check_reference_match
     from template_mc.io.reference import load_cgs
     d = s.data
     files = t[d.h5].unique().to_list()

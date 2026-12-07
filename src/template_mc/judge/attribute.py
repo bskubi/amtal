@@ -195,7 +195,7 @@ def shares(run: FinishedRun, names: list[str], xs: NDArray, total: NDArray[np.fl
     b = run.s.benchmark
     split = run.cells[rows][run.s.design.split].cast(pl.String).to_numpy()
     pool = np.isin(split, b.pool if b else ("train", "test"))
-    clusters = np.load(run.folder("clusters") / "clusters.npy").astype(str)[rows]
+    clusters = run.clusters[rows]
     dots = np.stack([(np.asarray(xs[B], np.float64) * total).sum(1) for B in range(len(names))], 1)   # x_iB . x_i
     norm2 = (total ** 2).sum(1)
     cell_share = dots / np.maximum(norm2, 1e-300)[:, None]
@@ -237,7 +237,7 @@ def decompose(s: Settings, spec: list[str], by: str = "label", out: Path | None 
     contrib, ncalls = contributions(run, chunk, n_chunks, rows, out, log)
     z_error = float(np.abs(contrib.sum(1, dtype=np.float64) - run.coefficients[rows]).max())
     xs, total = chunk_coordinates(run, contrib, rows, out)
-    x_error = np.abs(total - np.load(run.folder("embedding") / "coords.npy")[rows]).max(1)
+    x_error = np.abs(total - np.asarray(run.embedding.coords)[rows]).max(1)
     check = (f"coefficients: max |sum of chunks - run| {z_error:.2e}\n"
              f"coordinates: max |sum of chunks - run| {x_error.max():.2e}; cells off by more than 1e-3 (clipping at "
              f"+-{embedding.CLIP_SD} sd): {int((x_error > 1e-3).sum()):,} of {len(rows):,}\n")
@@ -246,7 +246,7 @@ def decompose(s: Settings, spec: list[str], by: str = "label", out: Path | None 
     dataset, clusters_t, cell_share = shares(run, names, xs, total, ncalls, rows)
     dataset.write_csv(out / "dataset.tsv", separator="\t", float_precision=6)
     clusters_t.write_csv(out / "clusters.tsv", separator="\t", float_precision=6)
-    clusters = np.load(run.folder("clusters") / "clusters.npy").astype(str)[rows]
+    clusters = run.clusters[rows]
     ids = run.cells[rows].select(s.data.h5, s.data.dataset).with_columns(cluster=pl.Series(clusters))
     ids.hstack(pl.DataFrame(cell_share.astype(np.float32), schema=names)).write_parquet(out / "cells.parquet")
     heatmap(clusters_t, names, out, s.run.name, spec)

@@ -30,17 +30,18 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
-from template_mc.io.reference import PerCG, labels_of_cgs, read_intervals
-from template_mc.io.settings import Source, Tree
+from template_mc.io.reference import PerCG, labels_of_cgs
+from template_mc.io.settings import Tree
 
 NONE = -1
 
 
-def source_labels(cgs: PerCG, source: Source) -> tuple[list[str], NDArray[np.int64]]:
+def source_labels(cgs: PerCG, name: str, intervals: pl.DataFrame) -> tuple[list[str], NDArray[np.int64]]:
     """(labels, each CG's label code over the chromosomes of cgs concatenated, -1 for none): the label of the
-    interval of the source's file holding each CG."""
-    names, of_cg = labels_of_cgs(cgs, read_intervals(source.file))
-    return [f"{source.name}:{x}" for x in names], np.concatenate([of_cg[c] for c in cgs])
+    interval holding each CG, prefixed by the source's name. intervals: the source's file as reference.read_intervals
+    reads it (chrom, start, end, label; sorted, without overlaps)."""
+    names, of_cg = labels_of_cgs(cgs, intervals)
+    return [f"{name}:{x}" for x in names], np.concatenate([of_cg[c] for c in cgs])
 
 
 def split_tree(codes: NDArray[np.int64], n: NDArray[np.int64], labels: list[list[str]], drop_unlabeled: list[bool],
@@ -95,12 +96,13 @@ def split_tree(codes: NDArray[np.int64], n: NDArray[np.int64], labels: list[list
     return pl.DataFrame(nodes), assign
 
 
-def build(cgs: PerCG, tree: Tree) -> dict[str, pl.DataFrame]:
-    """The tree's tables (module docstring)."""
+def build(cgs: PerCG, tree: Tree, intervals: dict[str, pl.DataFrame]) -> dict[str, pl.DataFrame]:
+    """The tree's tables (module docstring). intervals: each source's labelled intervals, by source name
+    (reference.read_intervals of its file)."""
     all_sources = list(tree.sources)
     labels, codes = {}, {}
     for s in all_sources:
-        labels[s], codes[s] = source_labels(cgs, tree.sources[s])
+        labels[s], codes[s] = source_labels(cgs, s, intervals[s])
     order = list(tree.order)
     matrix = np.stack([codes[s] for s in order], 1)
     # the distinct combinations of the order's labels: each combination's codes, its CG count, and each CG's
@@ -147,3 +149,16 @@ def build(cgs: PerCG, tree: Tree) -> dict[str, pl.DataFrame]:
         "leaf", "source", "label", "cgs")
     return {"cg_labels": cg_table, "labels": label_table, "nodes": nodes, "leaves": leaves,
             "composition": composition, "region_sets": region_sets}
+
+
+def genome_blocks(cgs: PerCG, bp: int) -> pl.DataFrame:
+    """The default region sets of a run without a tree or a region-set table: each chromosome cut into blocks of bp
+    from 0 to its last CG, each block a region set named <chromosome>:<start in Mb>Mb (in kb below 1 Mb blocks)."""
+    unit, scale = ("Mb", 1e6) if bp >= 1_000_000 else ("kb", 1e3)
+    rows = []
+    for c, pos in cgs.items():
+        if len(pos):
+            for start in range(0, int(pos[-1]) + 2, bp):
+                rows.append((c, start, start + bp, f"{c}:{start / scale:g}{unit}"))
+    return pl.DataFrame(rows, schema={"chrom": pl.String, "start": pl.Int64, "end": pl.Int64, "label": pl.String},
+                        orient="row")

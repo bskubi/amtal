@@ -3,7 +3,7 @@
     run = run_reader.load(settings, ("calls", "model", "coefficients"), "attribute", log)
 
 load plans the run's stages from the settings (pipeline.plan) and stops unless the named stages are in the store.
-The run then gives, each read when first used:
+The run then gives, each read when first used (from the stages' Records: stages.py):
   cells          the cells table as cells.read gives it (rows in table order; every per-cell array below follows it)
   calls          the calls cache, read as the model's bins (cache.Calls, on the run's part of the genome)
   models         per fold, the model cells are scored on (templates.Model): models[1 - fold[i]] is cell i's
@@ -27,9 +27,9 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
-from template_mc.method import cache
+from template_mc.calls import cache
 
-from template_mc import pipeline
+from template_mc import pipeline, stages
 
 from template_mc.method import templates
 
@@ -85,38 +85,53 @@ class FinishedRun:
         return self.ctx.store.folder(self.nodes[stage].key)
 
     @functools.cached_property
+    def model(self) -> stages.Templates:
+        return stages.Templates.open(self.folder("model"))
+
+    @functools.cached_property
+    def scores(self) -> stages.Coefficients:
+        return stages.Coefficients.open(self.folder("coefficients"))
+
+    @functools.cached_property
+    def embedding(self) -> stages.Embedding:
+        return stages.Embedding.open(self.folder("embedding"))
+
+    @functools.cached_property
+    def clusters(self) -> NDArray[np.str_]:
+        return np.asarray(stages.Clusters.open(self.folder("clusters")).clusters).astype(str)
+
+    @functools.cached_property
     def calls(self) -> cache.Calls:
-        folder = self.folder("calls")
-        return pipeline.model_calls(self.s, folder)
+        return stages.CallsCache.open(self.folder("calls")).bins(self.s.run.partition, self.s.run.half,
+                                                                 self.s.method.bin_bp)
 
     @functools.cached_property
     def models(self) -> list[templates.Model]:
-        return templates.load_models(self.folder("model"), self.s.method.ridge)
+        return self.model.models(self.s.method.ridge)
 
     @functools.cached_property
     def fold(self) -> NDArray[np.int64]:
-        return np.load(self.folder("profiles") / "folds.npy")
+        return np.asarray(stages.Profiles.open(self.folder("profiles")).folds)
 
     @functools.cached_property
     def coefficients(self) -> NDArray[np.float32]:
-        return np.load(self.folder("coefficients") / "coefficients.npy")
+        return np.asarray(self.scores.coefficients)
 
     @functools.cached_property
     def levels(self) -> NDArray[np.float64]:
-        return np.load(self.folder("coefficients") / "levels.npy")
+        return np.asarray(self.scores.levels)
 
     @functools.cached_property
     def scored(self) -> NDArray[np.bool_]:
-        return np.load(self.folder("coefficients") / "status.npy") == pipeline.SCORED
+        return np.asarray(self.scores.scored)
 
     @functools.cached_property
     def agreement(self) -> NDArray[np.float64]:
-        md = self.folder("model")
-        return np.load(md / "agreement_all.npy")[np.load(md / "kept.npy")]
+        return np.asarray(self.model.agreement)
 
     @functools.cached_property
     def cache_windows(self) -> windows.WindowBins:
-        return pipeline.cache_windows(self.s, self.ctx.cgs, self.folder("breaks"))
+        return stages.Breaks.open(self.folder("breaks")).windows(self.ctx.cgs, self.s.windows.bp)
 
     @functools.cached_property
     def bins(self) -> ModelBins:

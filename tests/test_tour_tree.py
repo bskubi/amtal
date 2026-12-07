@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from template_mc.io.reference import read_intervals
 from template_mc.io.settings import Source, Tree
 from template_mc.method import tree
 
@@ -83,7 +84,7 @@ def test_tour_of_the_feature_tree(tour, tmp_path):
                   "region_sets.bed, the runs of adjacent CGs in one leaf, which the region_counts stage counts "
                   "every cell's calls in.")
 
-    out = tree.build({"chr1": POS}, settings)
+    out = tree.build({"chr1": POS}, settings, {k: read_intervals(v.file) for k, v in settings.sources.items()})
     leaves = out["leaves"]
     assert leaves["path"].to_list() == ["celltype:neuron (+ minor) > state:open",
                                         "celltype:neuron (+ minor) > state:closed",

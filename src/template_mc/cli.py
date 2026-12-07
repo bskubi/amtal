@@ -39,7 +39,8 @@ from pathlib import Path
 
 import polars as pl
 
-from template_mc import pipeline
+from template_mc import pipeline, run_folder
+from template_mc.io.store import Store
 from template_mc.io.settings import Settings, load
 
 
@@ -72,14 +73,14 @@ def stage_keys(runs: Path) -> set[str]:
 
 def cmd_clean(s: Settings, a: argparse.Namespace, log) -> None:
     keep = stage_keys(s.run.runs)
-    removed = pipeline.Store(s.run.store).clean(keep)
+    removed = Store(s.run.store).clean(keep)
     log(f"removed {len(removed)} store folders; kept {len(keep)} referred to by the runs folder")
 
 
 def cmd_tree(s: Settings, a: argparse.Namespace, log) -> None:
     stage = pipeline.build_tree(s, log=log)
     out = a.out or s.run.runs / s.run.name / "tree"
-    pipeline.export_tree(s, pipeline.tree_node(s), stage, out, genome=a.genome or s.data.genome,
+    run_folder.export_tree(s, pipeline.tree_node(s), stage, out, genome=a.genome or s.data.genome,
                          chrom_sizes_file=a.chrom_sizes, log=log)
 
 

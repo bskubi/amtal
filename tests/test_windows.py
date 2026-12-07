@@ -8,9 +8,9 @@ import polars as pl
 import pytest
 
 import fake
-from template_mc.method import amethyst
-from template_mc.method import cache
-from template_mc import pipeline
+from template_mc.calls import amethyst
+from template_mc.calls import cache
+from template_mc import pipeline, stages
 from template_mc.method import windows
 from template_mc.io import cells as C
 from template_mc.io.reference import labels_of_cgs, read_intervals
@@ -77,7 +77,7 @@ def breaks_run(tmp_path_factory) -> tuple[Path, Settings, pipeline.Context, dict
 
 def test_adaptive_cache_and_snapped_counts(breaks_run) -> None:
     tmp_path, s, ctx, nodes = breaks_run
-    breaks = pipeline.load_breaks(ctx.store.folder(nodes["breaks"].key))
+    breaks = pipeline.outputs(ctx, nodes, "breaks", stages.Breaks).breaks
     assert sum(len(v) for v in breaks.values()) > 50                 # the fake's level changes give breaks
     of_window, _, start, size = windows.window_bins(ctx.cgs, breaks, 200)
     calls_f = ctx.store.folder(nodes["calls"].key)
@@ -120,7 +120,7 @@ def test_breaks_key_follows_the_h5_files(tmp_path) -> None:
     s = fake_with_breaks(tmp_path)
     table = C.read(s)
     before = pipeline.plan(s, table)
-    sampled = table[pipeline.breaks_sample(s, table)][s.data.h5][0]
+    sampled = table[stages.breaks_sample(s, table)][s.data.h5][0]
     stat = os.stat(sampled)
     os.utime(sampled, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
     after = pipeline.plan(s, table)
@@ -166,7 +166,7 @@ def test_tile_size(breaks_run) -> None:
     ctx.log = logs.append
     nodes = pipeline.run(ctx)
     assert any("breaks: done before" in x for x in logs)
-    breaks = pipeline.load_breaks(ctx.store.folder(nodes["breaks"].key))
+    breaks = pipeline.outputs(ctx, nodes, "breaks", stages.Breaks).breaks
     of_window, _, _, size = windows.window_bins(ctx.cgs, breaks, 100)
     meta = np.load(ctx.store.folder(nodes["calls"].key) / "bins" / "meta.npz")
     assert np.array_equal(meta["w"], size)

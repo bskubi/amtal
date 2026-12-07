@@ -164,22 +164,21 @@ def test_run_on_one_half(tmp_path) -> None:
     """[run] partition and half: the run sees only that half's windows, shares the calls cache with a run on
     everything and with the other half, and its keys name the partition and half. The two halves' region counts add
     up to a run's on everything, as the partition covers every chromosome."""
-    from template_mc.method import cache
-    from template_mc import pipeline
+    import dataclasses
+    from template_mc import pipeline, stages
     path = fake.make(tmp_path, n_cells=96)
     s = load(path)
     ctx = pipeline.Context(s, log=lambda _: None)
     nodes = benchmark.run_and_judge(ctx)
-    calls_folder = ctx.store.folder(nodes["calls"].key)
-    calls = cache.Calls(calls_folder, pipeline.kept_windows(s, calls_folder))
+    calls = pipeline.outputs(ctx, nodes, "calls", stages.CallsCache).bins(s.run.partition, s.run.half)
     assert {calls.chromosomes[c] for c in np.unique(calls.bin_chrom)} == {"chr1", "chr3"}
-    s_all = pipeline.dataclasses.replace(s, run=pipeline.dataclasses.replace(s.run, partition=None, half=None,
+    s_all = dataclasses.replace(s, run=dataclasses.replace(s.run, partition=None, half=None,
                                                                              name="all"))
-    s_two = pipeline.dataclasses.replace(s, run=pipeline.dataclasses.replace(s.run, half=2, name="two"))
+    s_two = dataclasses.replace(s, run=dataclasses.replace(s.run, half=2, name="two"))
     p1, pa, p2 = nodes, pipeline.plan(s_all, ctx.cells), pipeline.plan(s_two, ctx.cells)
     assert p1["calls"].key == pa["calls"].key == p2["calls"].key                    # one cache for every part
     assert len({p1["region_counts"].key, p2["region_counts"].key, pa["region_counts"].key}) == 3
-    assert p1["profiles"].key != p2["profiles"].key and pa["profiles"].settings["genome"] is None
+    assert p1["profiles"].key != p2["profiles"].key and pa["profiles"].data["genome"] is None
     every, two = (benchmark.run_and_judge(pipeline.Context(x, log=lambda _: None)) for x in (s_all, s_two))
 
     def counts(folder_nodes):

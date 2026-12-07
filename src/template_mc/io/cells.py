@@ -45,7 +45,7 @@ LEARNS = "_learns"        # the column the reader adds: whether the cell is a tr
 USED = "_used"            # added only when a fraction is below 1: whether the cell is embedded at all
 SPLITS = ("train", "test", "holdout")
 ID = "cell_id"          # the optional column naming each cell (names)
-# the columns a run adds to the cells table in its cells.tsv (pipeline.write_cells_table): t<k> are the coefficients,
+# the columns a run adds to the cells table in its cells.tsv (run_folder.write_cells_table): t<k> are the coefficients,
 # axis<k> the embedding's axes
 RESULT_COLUMNS = ("status", "calls", "covered_bins", "level", "pseudogroup", "cluster", "umap_x", "umap_y")
 RESULT_PATTERN = re.compile(r"(t|axis)\d+")

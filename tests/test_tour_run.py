@@ -7,7 +7,7 @@ import dataclasses
 import pytest
 
 import fake
-from template_mc import pipeline
+from template_mc import pipeline, run_folder
 from template_mc.io.settings import load
 
 tour_package = pytest.importorskip("testlens_tour")
@@ -48,7 +48,7 @@ def test_tour_of_a_run(tour, tmp_path):
                   "into <key>.part/ (out), which is renamed to <key>/, with a file 'done' in it, only once the stage "
                   "has finished; so a stage interrupted half way never looks finished, and is made again from the "
                   "start next time. node.json beside its outputs records its settings, inputs and what it cost.")
-    tour.when(pipeline.write_run, returns=True, at="flow:folder", show=["returned"],
+    tour.when(run_folder.write_run, returns=True, at="flow:folder", show=["returned"],
               say="After the last stage, the run folder runs/<name>/ is written: cells.tsv (the cells table plus every "
                   "cell's results: status, calls, level, axis1, axis2, ..., cluster), templates.tsv, region_sets.tsv, summary.txt, run.json (the "
                   "settings and every stage's key) and stages/, links into the store.")

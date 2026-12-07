@@ -59,7 +59,8 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-from template_mc import pipeline
+from template_mc import pipeline, run_folder
+from template_mc.io.store import Store
 from template_mc.io.settings import OUTPUT_SETTINGS, Fractions, Settings, SweepDesign, short_number
 
 
@@ -233,7 +234,7 @@ def plan_table(s: Settings) -> pl.DataFrame:
     partition twins) has made."""
     from template_mc.judge import benchmark
     from template_mc.io import cells as C
-    store = pipeline.Store(s.run.store)
+    store = Store(s.run.store)
     made: set[str] = set()
     rows = []
     for k, v in enumerate(variants(s), 1):
@@ -305,7 +306,7 @@ def _trees_only(s: Settings, genome: str | None, log, browser: bool) -> Path:
         node = pipeline.tree_node(v)
         leaves = pl.read_csv(stage / "leaves.tsv", separator="\t")
         if leaves.height and browser:
-            pipeline.export_tree(v, node, stage, v.run.runs / v.run.name / "tree", genome=genome or v.data.genome,
+            run_folder.export_tree(v, node, stage, v.run.runs / v.run.name / "tree", genome=genome or v.data.genome,
                                  log=log)
         rows.append({"variant": v.run.name, "sources": " > ".join(tree), "n_sources": len(tree),
                      "region_sets": leaves.height,

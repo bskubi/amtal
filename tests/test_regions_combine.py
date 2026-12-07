@@ -6,7 +6,7 @@ import pytest
 from template_mc.io import bed
 from template_mc.method import tree as T
 from template_mc.regions import combine as C
-from template_mc.io.settings import Source
+from template_mc.io.reference import read_intervals
 
 
 def _files(tmp_path) -> dict:
@@ -39,7 +39,7 @@ def test_built_file_gives_a_source_the_combined_labels(tmp_path) -> None:
                                            '[{file = "a.bed"}, {file = "b.bed", rule = "combine"}]\n')
     s = C.load(tmp_path / "combine.toml")
     out = C.build(s, say=lambda x: None)
-    labels, codes = T.source_labels(cgs, Source("cell", s.out / "regions.bed"))
+    labels, codes = T.source_labels(cgs, "cell", read_intervals(s.out / "regions.bed"))
     assert [labels[c] if c >= 0 else "none" for c in codes] == ["cell:a:A & none", "cell:a:A & b:B",
                                                                  "cell:none & b:B", "cell:none & b:B", "none"]
     assert dict(out["labels"].select("label", "cgs").iter_rows()) == {"none & b:B": 2, "a:A & none": 1,
