@@ -5,8 +5,9 @@ starts (worker pools, subprocesses), read from /proc (Linux).
         ...                     # the work
     m.result   # {"wall_s", "cpu_s", "peak_rss_gb", "memory_measure", "processes"}
 
-    r = run_command(["Rscript", "x.R"], log_path, timeout_s=3600, memory_limit_gb=750,
-                    env=limited_threads_env(16))                    # a monitored subprocess
+
+The comparison harness (embedcompare) has its own copy of this module with run_command, a monitored subprocess; the
+session mode below (a root that leads a session) serves it.
 
 Which processes are counted (the "watched" processes):
   - for run_command, every process in the command's session. The command is started as the leader of a new session,
@@ -63,8 +64,6 @@ Used by template-mC for each stage (pipeline: <run>/resources.tsv) and by the co
 each method step. Without /proc (not Linux) the result has wall time and own CPU time only.
 """
 import os
-import signal
-import subprocess
 import threading
 import time
 from collections.abc import Set
@@ -207,7 +206,7 @@ class Monitor:
     def __init__(self, interval: float = 0.5, root: int | None = None):
         self.interval, self.root = interval, root or os.getpid()
         self.result: dict = {}
-        self.current_bytes = 0          # the memory sum at the latest sample (run_command checks it against a limit)
+        self.current_bytes = 0          # the memory sum at the latest sample
 
     def __enter__(self) -> "Monitor":
         self._me = os.getpid()
@@ -296,77 +295,3 @@ class Monitor:
                        "peak_rss_gb": round(self._peak / 1e9, 3) if self._linux else None,
                        "memory_measure": ("PSS" if self._only_pss else "RSS") if self._linux else None,
                        "processes": len(self._last) + (1 if self._own_root else 0)}
-
-
-def limited_threads_env(threads: int, base: dict | None = None) -> dict[str, str]:
-    """An environment for run_command in which numerical libraries use at most `threads` threads: base (default this
-    process's environment) with OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS set to `threads`. Without
-    them, BLAS and OpenMP (R's irlba, numpy, torch) start one thread per core in every process, whatever the method's
-    own thread setting, and wall and CPU times then depend on the machine."""
-    return {**(os.environ if base is None else base), **{v: str(threads) for v in THREAD_VARIABLES}}
-
-
-def _kill_session(session: int) -> int:
-    """Kills (SIGKILL) every process of a session; returns how many were still running."""
-    pids = [pid for pid in watched(session, by_session=True, full_scan=True)
-            if pid != os.getpid() and not _is_zombie(pid)] if PROC.exists() else []
-    try:
-        os.killpg(session, signal.SIGKILL)            # the session's first process group
-    except ProcessLookupError:
-        pass
-    for pid in pids:                                  # and any process that moved to another group of the session
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    return len(pids)
-
-
-def run_command(cmd: list[str], log_path: Path | None = None, cwd: Path | None = None, env: dict | None = None,
-                interval: float = 0.5, timeout_s: float | None = None,
-                memory_limit_gb: float | None = None) -> dict:
-    """Runs a command as the leader of a new session, monitoring it and everything it starts (Monitor, by session).
-    Its output (stdout and stderr) goes to log_path. env: the command's environment (default: this process's); to
-    limit the threads of numerical libraries, pass limited_threads_env(threads).
-
-    Limits: when the command runs longer than timeout_s, or the sampled memory sum goes over memory_limit_gb, every
-    process of its session is killed and `stopped` says why ("time" or "memory"; None when it ended by itself).
-    When the command exits, processes it started that are still running are killed too (the step is over), and
-    `left_running` says how many there were. If this function is interrupted (Ctrl-C, or any other exception while
-    it waits), the whole session is killed before the exception goes on, so no step keeps running unwatched.
-
-    Returns the Monitor result plus exit_code, stopped and left_running. CPU time is the larger of the sampled sum and
-    the kernel's accounting of the command (wait4: its CPU time including the descendants it waited for). The
-    kernel's peak memory of the command is not used: a forked child starts with its parent's high-water mark, which
-    survives exec, so it would report the caller's own memory."""
-    out = open(log_path, "w") if log_path else subprocess.DEVNULL
-    stopped, start = None, time.time()
-    try:
-        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, cwd=cwd, env=env,
-                                start_new_session=True)
-        try:
-            with Monitor(interval, root=proc.pid) as m:
-                while True:
-                    pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
-                    if pid:
-                        break
-                    if stopped is None:
-                        if timeout_s is not None and time.time() - start > timeout_s:
-                            stopped = "time"
-                        elif memory_limit_gb is not None and m.current_bytes > memory_limit_gb * 1e9:
-                            stopped = "memory"
-                        if stopped:
-                            _kill_session(proc.pid)
-                    time.sleep(0.02)
-                left_running = _kill_session(proc.pid)
-        except BaseException:                         # interrupted: nothing of the step may keep running
-            _kill_session(proc.pid)
-            proc.wait()                               # the killed command, waited for so it is not left a zombie
-            raise
-        proc.returncode = code = os.waitstatus_to_exitcode(status)
-    finally:
-        if not isinstance(out, int):                  # a log file was opened (not DEVNULL)
-            out.close()
-    r = dict(m.result)
-    r["cpu_s"] = round(max(r["cpu_s"], usage.ru_utime + usage.ru_stime), 2)
-    return {**r, "exit_code": code, "stopped": stopped, "left_running": left_running}

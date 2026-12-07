@@ -27,7 +27,8 @@ A metric ([[benchmark.metric]] in the settings):
               partner:c                the other half-cell of the same parent (table "half_cells"; same as same:c)
               twin:P                   the overlap of two neighbour sets: the cell's neighbours are found in the
                                        embedding made from half 1 of genome partition P and looked up among its
-                                       neighbours in the embedding made from half 2 (the full embedding is not used)
+                                       neighbours in the embedding made from half 2 (the full embedding is not used).
+                                       evaluate() also takes any two embeddings of the same cells as the pair
               departures:P             shared departures (departures.py): the cell's neighbours are found in the
                                        embedding made from one half of genome partition P, and the cell's
                                        methylation departures on the other half are compared with theirs (rho = sum
@@ -53,13 +54,8 @@ A metric ([[benchmark.metric]] in the settings):
 The rows: value = the ratio, n = judged cells counted, note = target and why a value is missing; and a second row
 "<name>: observed" (the mean observed value itself: e.g. the share of neighbours at another plate).
 
-Neighbour lists. Another method can be given as each cell's neighbours rather than coordinates (judging.py): the
-neighbours used are its listed neighbours that are pool cells of the stratum, in order. A cell with fewer than
-min(MIN_LISTED, k) such neighbours has no value in that metric.
-
-Several embeddings judged together (judge): each metric is computed for every embedding on the same table, and a
-judged cell is counted only when every embedding that has the metric gives it a value. So within one metric, every
-embedding is judged on exactly the same cells (the n column is the same for all of them).
+A metric whose inputs the run lacks (no twin runs for a partition, no region embedding, no half-cells) is reported as
+"not available" with an empty value, never as 0; a metric that fails is recorded as failed and the others go on.
 
 Built-in metrics are made from the [benchmark] roles (builtin()), unless builtin_metrics = false; declared metrics
 are added. See README "Benchmarks".
@@ -339,11 +335,6 @@ def _key(t: pl.DataFrame, columns: list[str]) -> NDArray[np.int64]:
         .astype(np.int64)
 
 
-# A judged cell needs at least min(MIN_LISTED, k) neighbours in its stratum to have a value. Coordinates always give
-# k neighbours; a neighbour list can give fewer (its listed neighbours that are pool cells of the stratum).
-MIN_LISTED = 5
-
-
 def _stratum_k(k: int, pool_rows: int) -> int:
     """The neighbours each judged cell of a stratum gets: k, or fewer in a small stratum, where a cell gets every
     other pool cell (pool_rows - 1). A judged cell that is not itself a pool cell then has one candidate more than
@@ -351,37 +342,12 @@ def _stratum_k(k: int, pool_rows: int) -> int:
     return min(k, pool_rows - 1)
 
 
-@dataclass(frozen=True)
-class NeighbourList:
-    """Another method's neighbours, given as lists rather than coordinates (judging.py): each row's neighbours,
-    nearest first, as rows of the same table (compressed rows: row r's neighbours are idx[indptr[r]:indptr[r + 1]])."""
-    indptr: NDArray[np.int64]
-    idx: NDArray[np.int64]
-
-    def depth(self) -> NDArray[np.int64]:
-        """How many neighbours each row lists."""
-        return np.diff(self.indptr)
-
-
-type Space = NDArray | NeighbourList     # coordinates (one row per table row) or neighbour lists
-
-
-def _nearest(space: Space, prow: NDArray, qrow: NDArray, k: int) -> NDArray[np.int64]:
-    """Each query row's k nearest pool rows of the stratum (prow), itself excluded, as indices into the table; -1
-    where a neighbour list has fewer listed neighbours there. Coordinates: searched (exact, Euclidean); a list: its
-    listed neighbours that are in prow, in order."""
-    if isinstance(space, NeighbourList):
-        inside = np.zeros(len(space.indptr) - 1, bool)
-        inside[prow] = True
-        out = np.full((len(qrow), k), -1, np.int64)
-        for r, q in enumerate(qrow):
-            c = space.idx[space.indptr[q]:space.indptr[q + 1]]
-            c = c[inside[c] & (c != q)][:k]
-            out[r, :len(c)] = c
-        return out
+def _nearest(x: NDArray, prow: NDArray, qrow: NDArray, k: int) -> NDArray[np.int64]:
+    """Each query row's k nearest pool rows of the stratum (prow) in the coordinates x (exact, Euclidean), itself
+    excluded, as indices into the table."""
     # k + 1 neighbours, so that k remain once the query row itself (when it is a pool row) is dropped
-    nn = NearestNeighbors(n_neighbors=k + 1).fit(space[prow])
-    idx = prow[nn.kneighbors(space[qrow], return_distance=False)]
+    nn = NearestNeighbors(n_neighbors=k + 1).fit(x[prow])
+    idx = prow[nn.kneighbors(x[qrow], return_distance=False)]
     out = np.empty((len(qrow), k), np.int64)
     for r in range(len(qrow)):
         out[r] = idx[r][idx[r] != qrow[r]][:k]
@@ -414,64 +380,49 @@ def _related_pool_rows(t: pl.DataFrame, rel: Relation, stratum_rows: NDArray, po
 
 
 def _indicator(t: pl.DataFrame, rel: Relation, keys: dict, pool: NDArray[np.bool_], here: NDArray[np.bool_],
-               qrow: NDArray, nb: NDArray, self_in: NDArray, others: NDArray) -> tuple[NDArray, NDArray, NDArray]:
+               qrow: NDArray, nb: NDArray, self_in: NDArray, others: NDArray) -> tuple[NDArray, NDArray]:
     """same/differ/partner: (observed = the share of the cell's neighbours related to it, expected = the share of the
-    stratum's other pool cells related to it, neighbours used)."""
-    valid = nb >= 0
-    safe = np.where(valid, nb, 0)
-    related = valid.copy()
+    stratum's other pool cells related to it)."""
+    related = np.ones(nb.shape, bool)
     for cols, want in ((rel.same, True), (rel.differ, False)):
         for c in cols:
             v = keys[c]
-            related &= (v[safe] == v[qrow][:, None]) == want
-    listed = valid.sum(1)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        observed = related.sum(1) / listed
+            related &= (v[nb] == v[qrow][:, None]) == want
+    observed = related.mean(1)
     expected = _related_pool_rows(t, rel, np.flatnonzero(here), pool, qrow, self_in) / others
-    return observed, expected, listed
+    return observed, expected
 
 
-def _close(values: NDArray, prow: NDArray, qrow: NDArray, nb: NDArray,
-           others: NDArray) -> tuple[NDArray, NDArray, NDArray]:
+def _close(values: NDArray, prow: NDArray, qrow: NDArray, nb: NDArray, others: NDArray) -> tuple[NDArray, NDArray]:
     """close: (observed = the mean |x_i - x_j| over the cell's neighbours j, expected = the mean over the stratum's
-    other pool cells, neighbours used). The expected sum over all pool cells j is computed in closed form from the
-    sorted values: with i of them below x_i, sum_j |x_i - x_j| = x_i * i - (sum below) + (sum above) - x_i * (rest);
-    the cell itself adds 0."""
+    other pool cells). The expected sum over all pool cells j is computed in closed form from the sorted values: with
+    i of them below x_i, sum_j |x_i - x_j| = x_i * i - (sum below) + (sum above) - x_i * (rest); the cell itself adds
+    0."""
     v = np.sort(values[prow])
     csum = np.r_[0, np.cumsum(v)]
     xi = values[qrow]
     below = np.searchsorted(v, xi)
     total = xi * below - csum[below] + (csum[-1] - csum[below]) - xi * (len(v) - below)
-    valid = nb >= 0
-    d = np.where(valid, np.abs(values[np.maximum(nb, 0)] - xi[:, None]), 0.0)
-    listed = valid.sum(1)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        observed = d.sum(1) / listed
-    return observed, total / others, listed
+    return np.abs(values[nb] - xi[:, None]).mean(1), total / others
 
 
-def _overlap(second: Space, prow: NDArray, qrow: NDArray, nb: NDArray, k: int,
-             others: NDArray) -> tuple[NDArray, NDArray, NDArray]:
-    """twin, region: the overlap of the cell's neighbours in the two spaces. With m = the fewer of the two spaces'
-    neighbours (k for coordinates): observed = |first m in one ∩ first m in the other| / m, expected = m / (other pool
-    cells of the stratum), the chance that a random cell is among them; neighbours used = m."""
+def _overlap(second: NDArray, prow: NDArray, qrow: NDArray, nb: NDArray, k: int,
+             others: NDArray) -> tuple[NDArray, NDArray]:
+    """twin, region: the overlap of the cell's k neighbours in the two embeddings: observed = |neighbours in one ∩
+    neighbours in the other| / k, expected = k / (other pool cells of the stratum), the chance that a random cell is
+    among them."""
     nb2 = _nearest(second, prow, qrow, k)
-    observed, m = np.full(len(qrow), np.nan), np.zeros(len(qrow), np.int64)
-    for r, (a, b) in enumerate(zip(nb, nb2)):
-        a, b = a[a >= 0], b[b >= 0]
-        m[r] = min(len(a), len(b))
-        if m[r]:
-            observed[r] = len(np.intersect1d(a[:m[r]], b[:m[r]])) / m[r]
-    return observed, m / others, m
+    observed = np.array([len(np.intersect1d(a, b)) for a, b in zip(nb, nb2)]) / k
+    return observed, k / others
 
 
-def cell_values(decl: dict, table: pl.DataFrame, x: Space | None, pool: NDArray[np.bool_],
-                judged: NDArray[np.bool_], k_default: int, twin: tuple[Space, Space] | None = None
+def cell_values(decl: dict, table: pl.DataFrame, x: NDArray | None, pool: NDArray[np.bool_],
+                judged: NDArray[np.bool_], k_default: int, twin: tuple[NDArray, NDArray] | None = None
                 ) -> tuple[NDArray, NDArray, pl.DataFrame]:
     """One metric on one embedding, per cell: (observed, expected, the table with the binned stratum columns). Both
-    arrays have one value per table row, NaN where the row has none (not judged, missing a column, no coordinates, too
-    few neighbours). table: the cells (rows aligned with x, pool and judged). x: coordinates or neighbour lists. twin:
-    for twin and region relations, the two spaces on the same rows (x is then not used)."""
+    arrays have one value per table row, NaN where the row has none (not judged, missing a column, no coordinates).
+    table: the cells (rows aligned with x, pool and judged). x: the embedding's coordinates. twin: for twin and
+    region relations, the two embeddings on the same rows (x is then not used)."""
     rel = parse_relation(decl["relation"])
     k = decl["k"] or k_default
     t = table.with_columns([_binned(w) for w in decl["within"]]) if decl["within"] else table
@@ -487,7 +438,7 @@ def cell_values(decl: dict, table: pl.DataFrame, x: Space | None, pool: NDArray[
         first, second = x, None
     assert first is not None, f"metric {decl['name']!r}: no embedding to find neighbours in"
     for space in (first, second):                 # rows without coordinates are in no stratum
-        if space is not None and not isinstance(space, NeighbourList):
+        if space is not None:
             keep &= np.isfinite(space).all(1)
     strata = _key(t, decl["within"])
     observed = np.full(t.height, np.nan)
@@ -507,19 +458,18 @@ def cell_values(decl: dict, table: pl.DataFrame, x: Space | None, pool: NDArray[
         self_in = pool[qrow].astype(np.float64)
         others = len(prow) - self_in              # the stratum's pool rows other than the cell itself
         if rel.kind == "indicator":
-            o, e, listed = _indicator(t, rel, keys, pool, here, qrow, nb, self_in, others)
+            o, e = _indicator(t, rel, keys, pool, here, qrow, nb, self_in, others)
         elif rel.kind == "close":
             assert values is not None, "close: the column's values are read above"
-            o, e, listed = _close(values, prow, qrow, nb, others)
+            o, e = _close(values, prow, qrow, nb, others)
         else:
             assert second is not None, f"{rel.kind}: the second embedding is checked above"
-            o, e, listed = _overlap(second, prow, qrow, nb, kk, others)
-        o[listed < min(MIN_LISTED, kk)] = np.nan          # too few listed neighbours in the stratum
+            o, e = _overlap(second, prow, qrow, nb, kk, others)
         observed[qrow], expected[qrow] = o, e
     return observed, expected, t
 
 
-def departure_values(decl: dict, table: pl.DataFrame, twin: tuple[Space, Space], departures, pool: NDArray[np.bool_],
+def departure_values(decl: dict, table: pl.DataFrame, twin: tuple[NDArray, NDArray], departures, pool: NDArray[np.bool_],
                      judged: NDArray[np.bool_], k_default: int, log=print) -> tuple[NDArray, pl.DataFrame]:
     """A departures:P metric's per-cell sums (departures.py): (cells x (dd_N, ss_N, dd_R, ss_R), the table with the
     stratum columns), NaN rows for cells without a value. twin: the embeddings from half 1 and half 2; departures:
@@ -532,8 +482,7 @@ def departure_values(decl: dict, table: pl.DataFrame, twin: tuple[Space, Space],
     for c in decl["within"]:
         keep &= t[c].is_not_null().to_numpy()
     for space in twin:
-        if not isinstance(space, NeighbourList):
-            keep &= np.isfinite(space).all(1)
+        keep &= np.isfinite(space).all(1)
     strata_key = _key(t, decl["within"])
     groups = []                                   # per stratum: pool rows, judged rows, k
     for g in np.unique(strata_key[keep]):
@@ -546,9 +495,8 @@ def departure_values(decl: dict, table: pl.DataFrame, twin: tuple[Space, Space],
     seen = np.zeros(t.height, bool)
     for space_half, dep_half in ((0, 1), (1, 0)):  # neighbours from one half's embedding, departures from the other
         strata = [(prow, qrow, _nearest(twin[space_half], prow, qrow, kk), pool[qrow]) for prow, qrow, kk in groups]
-        for (prow, qrow, kk), (_, _, nb, _), got in zip(groups, strata, departures.sums(dep_half, strata, log)):
-            # as cell_values: too few listed neighbours in the stratum (a neighbour list) gives no value
-            ok = np.isfinite(got).all(1) & ((nb >= 0).sum(1) >= min(MIN_LISTED, kk))
+        for (_, qrow, _), got in zip(groups, departures.sums(dep_half, strata, log)):
+            ok = np.isfinite(got).all(1)
             total[qrow[ok]] += got[ok]
             seen[qrow[ok]] = True
     total[~seen] = np.nan
@@ -585,14 +533,13 @@ def departure_rows(decl: dict, t: pl.DataFrame, sums: NDArray, use: NDArray[np.b
     return out
 
 
-def spread_rows(decl: dict, t: pl.DataFrame, x: Space, pool: NDArray[np.bool_], judged: NDArray[np.bool_]
+def spread_rows(decl: dict, t: pl.DataFrame, x: NDArray, pool: NDArray[np.bool_], judged: NDArray[np.bool_]
                 ) -> list[dict]:
     """A spread:c=v metric's rows (module docstring): the judged cells' spread along each axis against that of the
     pool cells with c = v, overall and for each value of each by column (the reference cells then share that value
     too). value = exp(sum_r w_r |log(sd_judged,r / sd_ref,r)| / sum_r w_r), w_r = sd_ref,r^2: axes with little
     spread among the reference cells count little; n = judged cells."""
     rel = parse_relation(decl["relation"])
-    assert not isinstance(x, NeighbourList), f"metric {decl['name']!r}: neighbour lists have no spread"  # (_inputs)
     ref_all = pool & (t[rel.column].cast(pl.String).to_numpy() == rel.value)
     finite = np.isfinite(x).all(1)
 
@@ -659,24 +606,24 @@ def _pair(decl: dict, name: str, observed, expected, use, note: str) -> list[dic
              "n": n, "note": ""}]
 
 
-def evaluate(decl: dict, table: pl.DataFrame, x: Space | None, pool: NDArray[np.bool_], judged: NDArray[np.bool_],
-             k_default: int, twin: tuple[Space, Space] | None = None) -> list[dict]:
+def evaluate(decl: dict, table: pl.DataFrame, x: NDArray | None, pool: NDArray[np.bool_], judged: NDArray[np.bool_],
+             k_default: int, twin: tuple[NDArray, NDArray] | None = None) -> list[dict]:
     """One metric's rows for one embedding on its own (cell_values, then rows over the judged cells with a value)."""
     observed, expected, t = cell_values(decl, table, x, pool, judged, k_default, twin)
     return rows(decl, t, observed, expected, usable(judged, observed, expected))
 
 
-# ---- several embeddings judged on the same cells --------------------------------------------------------------------
+# ---- every metric on one run -----------------------------------------------------------------------------------------
 @dataclass
 class Spaces:
-    """One embedding's spaces on the rows of the judged tables. embedding: on the cells table's rows; twins
-    {partition: (from half 1, from half 2)} and regions {region file: space} on the same rows; split: on the
-    half-cells table's rows. Missing entries make their metrics "not available"."""
-    embedding: Space
-    twins: dict[str, tuple[Space, Space]] = field(default_factory=dict)
-    regions: dict[str, Space] = field(default_factory=dict)
-    split: Space | None = None
-    departures: dict = field(default_factory=dict)   # {partition: shared.Departures}: the reference run's twins
+    """A run's embeddings on the rows of the judged tables. embedding: on the cells table's rows; twins {partition:
+    (from half 1, from half 2)} and regions {region file: coordinates} on the same rows; split: on the half-cells
+    table's rows. Missing entries make their metrics "not available"."""
+    embedding: NDArray
+    twins: dict[str, tuple[NDArray, NDArray]] = field(default_factory=dict)
+    regions: dict[str, NDArray] = field(default_factory=dict)
+    split: NDArray | None = None
+    departures: dict = field(default_factory=dict)   # {partition: departures.Departures}: the run's twins
 
 
 COLUMNS = ["benchmark", "category", "metric", "target", "value", "n", "note"]
@@ -684,89 +631,54 @@ SCHEMA = {"benchmark": pl.String, "category": pl.String, "metric": pl.String, "t
           "value": pl.Float64, "n": pl.Int64, "note": pl.String}
 
 
-def _inputs(decl: dict, rel: Relation, sp: Spaces, table: pl.DataFrame, pool, judged, half: pl.DataFrame | None,
-            masks: dict[str, NDArray]) -> tuple | str:
-    """What one metric needs from one embedding: (table, x, twin, pool, judged) as cell_values takes them, or the
-    reason it is not available."""
+def _inputs(decl: dict, rel: Relation, sp: Spaces, table: pl.DataFrame, pool, judged, half: pl.DataFrame | None
+            ) -> tuple | str:
+    """What one metric needs: (table, x, twin, pool, judged) as cell_values takes them, or the reason it is not
+    available."""
     if decl["table"] == "half_cells":
-        if sp.split is None:
-            return "no split-cell embedding"
-        if half is None:
-            return "no half-cells in the reference run, or no half-cell placed by every split-cell embedding"
+        if sp.split is None or half is None:
+            return "no half-cells in the run"
         on = np.ones(half.height, bool)
         return half, sp.split, None, on, on
-    if rel.kind == "departures":
-        if rel.column not in sp.twins:
-            return f"no embeddings from the halves of partition {rel.column}"
-        if rel.column not in sp.departures:
-            return f"no departures of the reference run's twins on partition {rel.column}"
-        m = masks[f"twin:{rel.column}"]
-        return table, None, sp.twins[rel.column], pool & m, judged & m
-    if rel.kind == "spread" and isinstance(sp.embedding, NeighbourList):
-        return "neighbour lists have no coordinates to measure spread on"
-    if rel.kind in ("twin", "region"):
-        second = (sp.twins.get(rel.column) if rel.kind == "twin" else
-                  None if rel.column not in sp.regions else (sp.embedding, sp.regions[rel.column]))
-        if second is None:
-            return (f"no embeddings from the halves of partition {rel.column}" if rel.kind == "twin"
-                    else f"no embedding from region file {rel.column}")
-        m = masks[f"{rel.kind}:{rel.column}"]          # the rows every embedding with these files placed
-        return table, None, second, pool & m, judged & m
+    if rel.kind in ("twin", "departures") and rel.column not in sp.twins:
+        return f"no embeddings from the halves of partition {rel.column}"
+    if rel.kind == "departures" and rel.column not in sp.departures:
+        return f"no departures of the run's twins on partition {rel.column}"
+    if rel.kind == "region" and rel.column not in sp.regions:
+        return f"no embedding from region file {rel.column}"
+    if rel.kind in ("twin", "departures"):
+        return table, None, sp.twins[rel.column], pool, judged
+    if rel.kind == "region":
+        return table, None, (sp.embedding, sp.regions[rel.column]), pool, judged
     return table, sp.embedding, None, pool, judged
 
 
 def judge(decls: list[dict], table: pl.DataFrame, pool: NDArray[np.bool_], judged: NDArray[np.bool_],
-          half: pl.DataFrame | None, spaces: dict[str, Spaces], masks: dict[str, NDArray[np.bool_]], k: int,
-          log=print) -> pl.DataFrame:
-    """Every metric on every embedding (spaces: {name: Spaces}), as one table with a column run (the embedding's
-    name). table: the cells every embedding placed, with pool and judged; half: the half-cells table, or None; masks:
-    {"twin:<partition>" or "region:<file>": the table rows every embedding with those files placed}. For each metric,
-    a judged cell counts only when every embedding that has the metric gives it a value, so all of them are judged on
-    the same cells. A metric an embedding lacks the files for is "not available" for it (an empty value, never 0); a
-    metric that fails is recorded as failed and the others go on."""
+          half: pl.DataFrame | None, sp: Spaces, k: int, log=print) -> pl.DataFrame:
+    """Every metric on one run's embeddings (sp), as one table (COLUMNS). table: the cells judged, with pool and
+    judged; half: the half-cells table, or None. A metric the run lacks the inputs for is "not available" (an empty
+    value, never 0); a metric that fails is recorded as failed and the others go on."""
     out = []
     for d in decls:
         rel = parse_relation(d["relation"])
-        made = []
         try:
-            values, missing = {}, {}
-            for name, sp in spaces.items():
-                got = _inputs(d, rel, sp, table, pool, judged, half, masks)
-                if isinstance(got, str):
-                    missing[name] = got
-                    continue
+            got = _inputs(d, rel, sp, table, pool, judged, half)
+            if isinstance(got, str):
+                made = [{"benchmark": d["group"], "metric": d["name"], "target": d["target"], "value": None, "n": 0,
+                         "note": f"not available: {got}"}]
+            else:
                 t, x, twin, p, j = got
                 if rel.kind == "spread":
-                    values[name] = spread_rows(d, t, x, p, j)
-                    continue
-                if rel.kind == "departures":
-                    sums, tb = departure_values(d, t, twin, sp.departures[rel.column], p, j, k, log)
-                    values[name] = (sums, None, tb, j & np.isfinite(sums).all(1))
-                    continue
-                o, e, tb = cell_values(d, t, x, p, j, k, twin)
-                values[name] = (o, e, tb, usable(j, o, e))
-            shared = None
-            if values and rel.kind != "spread":               # the cells every embedding gives a value
-                shared = np.logical_and.reduce([v[3] for v in values.values()])
-            for name in spaces:
-                if name in missing:
-                    made.append([{"run": name, "benchmark": d["group"], "metric": d["name"], "target": d["target"],
-                                  "value": None, "n": 0, "note": f"not available: {missing[name]}"}])
-                elif rel.kind == "spread":
-                    made.append([{"run": name, **r} for r in values[name]])
+                    made = spread_rows(d, t, x, p, j)
                 elif rel.kind == "departures":
-                    assert shared is not None, "an embedding with values makes shared"
-                    sums, _, tb, _ = values[name]
-                    made.append([{"run": name, **r} for r in departure_rows(d, tb, sums, shared)])
+                    sums, tb = departure_values(d, t, twin, sp.departures[rel.column], p, j, k, log)
+                    made = departure_rows(d, tb, sums, j & np.isfinite(sums).all(1))
                 else:
-                    assert shared is not None, "an embedding with values makes shared"
-                    o, e, tb, _ = values[name]
-                    made.append([{"run": name, **r} for r in rows(d, tb, o, e, shared)])
+                    o, e, tb = cell_values(d, t, x, p, j, k, twin)
+                    made = rows(d, tb, o, e, usable(j, o, e))
         except Exception as e:                                  # one metric failing does not stop the others
             log(f"metric {d['name']!r} failed: {e!r}")
-            made = [[{"run": name, "benchmark": d["group"], "metric": d["name"], "target": d["target"],
-                      "value": None, "n": 0, "note": f"failed: {e!r}"}] for name in spaces]
-        for group in made:                    # each row's category
-            for r in group:
-                out.append({**r, "category": d["category"]})
-    return pl.DataFrame(out, schema={"run": pl.String, **SCHEMA}).select("run", *COLUMNS)
+            made = [{"benchmark": d["group"], "metric": d["name"], "target": d["target"], "value": None, "n": 0,
+                     "note": f"failed: {e!r}"}]
+        out += [{**r, "category": d["category"]} for r in made]
+    return pl.DataFrame(out, schema=SCHEMA).select(COLUMNS)

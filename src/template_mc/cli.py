@@ -25,16 +25,10 @@
                                    (attribute.py; on a finished run)
     template-mc holdout SETTINGS   the holdout cells judged once, on all cells (holdout.py): asks to confirm, and
                                    <runs>/HOLDOUT_SPENT.json blocks it from running again
-    template-mc export SETTINGS    this run as a method folder (embedding, seed copies, twins, region embeddings,
-                                   half-cells, resources), the layout other methods' results use (compare.py)
-    template-mc collect SETTINGS DIR ... --base NAME --out OUT   method folders judged by the same metrics on the
-                                   same cells: benchmarks, categories, similarity, resources, UMAPs (compare.collect)
-    template-mc compare SETTINGS   other embedding methods ([compare]) judged by the same metrics on the same cells,
-                                   and their similarity (compare.py); --export DIR: what another method needs
-    template-mc atlas SETTINGS     the sweep's headway atlas: every judged run and compared method in one page
-                                   (atlas.py); also remade after sweep, benchmark, holdout and compare
+    template-mc atlas SETTINGS     the sweep's headway atlas: every judged run in one page (atlas.py); also remade
+                                   after sweep, benchmark and holdout
     template-mc leiden SETTINGS    Leiden clustering of one chosen embedding over the [leiden] grid: labels, a
-                                   summary per combination, UMAPs (leiden.py); --embedding METHOD_FOLDER for another
+                                   summary per combination, UMAPs (leiden.py); --embedding TABLE for another
 
 Each command is a function cmd_<name>(settings, args, log), registered with its parser in main.
 """
@@ -156,28 +150,9 @@ def cmd_holdout(s: Settings, a: argparse.Namespace, log) -> None:
     refresh_atlas(s, log)
 
 
-def cmd_export(s: Settings, a: argparse.Namespace, log) -> None:
-    from template_mc.judge import compare
-    compare.export_ours(s, a.out or s.run.runs / s.run.name / "method", log=log)
-
-
-def cmd_collect(s: Settings, a: argparse.Namespace, log) -> None:
-    from template_mc.judge import compare
-    compare.collect(s, [compare.read_method_folder(f) for f in a.folders], a.out, a.base, log=log)
-
-
-def cmd_compare(s: Settings, a: argparse.Namespace, log) -> None:
-    from template_mc.judge import compare
-    if a.export:
-        compare.export(s, a.export, log=log)
-    else:
-        compare.run(s, log=log)
-        refresh_atlas(s, log)
-
-
 def cmd_atlas(s: Settings, a: argparse.Namespace, log) -> None:
     from template_mc.explore import atlas
-    atlas.build(s, a.compare or [], a.out, log=log)
+    atlas.build(s, out=a.out, log=log)
 
 
 def refresh_atlas(s: Settings, log) -> None:
@@ -269,22 +244,12 @@ def parser() -> argparse.ArgumentParser:
                                         "variant (holdout.py); asks for confirmation and records that it was spent")
     p.add_argument("--variant", help="the chosen [sweep] variant (default: the base only)")
     p.add_argument("--confirm", help='"spend the holdout", for running without a terminal to type it in')
-    p = command("export", cmd_export, "this run as a method folder: embedding, seed copies, twins, region "
-                                      "embeddings, half-cells, resources (compare.export_ours)")
-    p.add_argument("--out", type=Path, help="default: runs/<name>/method")
-    p = command("collect", cmd_collect, "judge method folders on the same cells and compare them (compare.collect)")
-    p.add_argument("folders", nargs="+", type=Path, help="method folders (method.json + files)")
-    p.add_argument("--base", required=True, help="the method the others are compared with (its name)")
-    p.add_argument("--out", type=Path, required=True)
-    p = command("compare", cmd_compare, "other embedding methods judged by the same metrics ([compare]; compare.py)")
-    p.add_argument("--export", type=Path, help="write what another method needs into this folder, and stop")
-    p = command("atlas", cmd_atlas, "the sweep's headway atlas: every judged run and compared method, with their "
-                                    "results, in one page (atlas.py)")
-    p.add_argument("--compare", nargs="+", type=Path, help="comparison results to include: embedcompare output "
-                                                           "folders (or their results/), beside runs/<name>__compare")
+    p = command("atlas", cmd_atlas, "the sweep's headway atlas: every judged run, with its results, in one page "
+                                    "(atlas.py)")
     p.add_argument("--out", type=Path, help="default: runs/<name>__atlas")
     p = command("leiden", cmd_leiden, "Leiden clustering of one chosen embedding over the [leiden] grid (leiden.py)")
-    p.add_argument("--embedding", type=Path, help="a method folder (default: this run's, runs/<name>/method)")
+    p.add_argument("--embedding", type=Path, help="another embedding of the run's cells: a table with a column cell and numeric columns (default: this "
+                                                  "run's own axes)")
     p.add_argument("--out", type=Path, help="default: runs/<name>/leiden")
     return ap
 

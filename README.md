@@ -83,10 +83,7 @@ template-mc benchmark SETTINGS    # every judged run made if missing, then judge
 template-mc split-cells SETTINGS  # test cells split into half-cells: how close the halves land (finished run)
 template-mc attribute SETTINGS --chunks ...   # which chunks of the genome each cell's place comes from
 template-mc holdout SETTINGS      # the holdout cells judged once, on all cells, after confirmation
-template-mc export SETTINGS       # this run as a method folder (see "Comparing embedding methods")
-template-mc collect SETTINGS DIR ... --base NAME --out OUT   # method folders judged on the same cells
-template-mc compare SETTINGS      # other embedding methods judged by the same metrics ([compare]); --export DIR
-template-mc atlas SETTINGS        # the sweep's headway atlas: every judged run and compared method in one page
+template-mc atlas SETTINGS        # the sweep's headway atlas: every judged run in one page
 template-mc leiden SETTINGS       # Leiden clustering of the chosen embedding over the [leiden] grid
 ```
 
@@ -100,7 +97,7 @@ The settings file is described under "Settings" below.
 
 ## Settings
 
-A run is described by one TOML settings file. Its sections are `[data]`, `[design]`, `[method]`, `[tree]`, `[windows]` and `[run]` (below), and the optional `[sweep]`, `[benchmark]`, `[compare]` and `[leiden]` (described in their own chapters). `examples/settings.toml` is an example, and `src/template_mc/io/settings.py` holds every setting as a field of one dataclass per section.
+A run is described by one TOML settings file. Its sections are `[data]`, `[design]`, `[method]`, `[tree]`, `[windows]` and `[run]` (below), and the optional `[sweep]`, `[benchmark]` and `[leiden]` (described in their own chapters). `examples/settings.toml` is an example, and `src/template_mc/io/settings.py` holds every setting as a field of one dataclass per section.
 
 Every section is read by the same rules:
 
@@ -108,7 +105,7 @@ Every section is read by the same rules:
 - Each value must have the setting's type. A setting that takes a list needs a list, even for one item (`keep = ["timepoint"]`, never `keep = "timepoint"`). Integers must be integers, true/false settings `true` or `false`. A section must be a table (`[sweep]` with settings under it), never a plain value (`sweep = 3`).
 - Paths are relative to the settings file's folder.
 - An empty text (`""`) leaves a setting whose default is none unset, as if it were not given.
-- Names that become folder names (`[run] name`, sweep design names, tree source names, compared methods' names) must be non-empty and contain no `/` (and not be `.` or `..`).
+- Names that become folder names (`[run] name`, sweep design names, tree source names) must be non-empty and contain no `/` (and not be `.` or `..`).
 
 ### `[data]`, the inputs
 
@@ -309,7 +306,6 @@ Each run writes a run folder, `<runs>/<name>/`, holding the following.
 - `region_sets.tsv` lists the region sets and whether any train cell had calls in them.
 - `summary.txt` and `run.json` (the settings and every stage's key).
 - `resources.tsv`: per stage, its wall time, CPU time and peak memory, summed over the main process and its workers (`resources.py`), plus the judging step. Memory is sampled from /proc, every 20 ms in a stage's first second, every 100 ms until 10 s and every 0.5 s after, so a peak shorter than that gap can be missed; peak memory is PSS, which includes the pages of memory-mapped files (the calls cache), so for the stages that read the cache it is above what the stage strictly needs. CPU time includes workers that exited between samples (counted through the process that waited for them). For a stage made in an earlier run, the figures are the ones recorded when it was made (in the stage's `node.json`).
-- `method/` (after `template-mc export` or `compare`): the run as a method folder (`embedding.tsv`, seed copies, twins, region embeddings, half-cells, `resources.tsv`, `method.json`), the layout other methods' results take (see "Comparing embedding methods").
 - `stages/<stage>` links to each stage's folder in the store, which holds every intermediate as NumPy arrays and Parquet and TSV tables. Each folder's `node.json` says what made it. Among them are the model's loadings and bin intercepts per fold (`fold<f>_loadings.npy`, bins × templates, and `fold<f>_intercepts.npy`, with `profiles/bins.npz` naming the bins), the pseudogroup scores, the correction's fitted effects (`effects.tsv`: block, term, level, cells, fitting_cells, rms) and the tree's tables (`cg_labels.parquet`, `nodes.tsv`, `leaves.tsv`, `composition.tsv`, `region_sets.bed`).
 
 ## The method
@@ -503,7 +499,7 @@ For each variant, a metric's score is compared with the base run's: the **differ
 - **A run's noise** in a metric is the standard deviation of log ratio (the signed log of the metric's value, log v) over the run and its seed copies, whatever the target. It is not measured on the score: for target equal the score −|log v| folds values around 1, so two seed values on either side of 1 (log v = +0.01 and −0.01) have equal scores and would give a noise of about 0, although log v moved by 0.02. Since a change in −|log v| is never larger than the change in log v, noise measured on log v never makes a floor too small for a difference in score.
 - **The floor of a difference** between two runs is √(noise_base² + noise_variant²), because the difference carries the noise of both.
 - **When the variant has no seed copies** of its own, its noise is taken to equal the base's, so the floor is √2 × noise_base. With one seed copy that is exactly |log v(base) − log v(seed copy)|.
-- **When the variant has its own copies,** as with `--full`, the holdout and `compare` with seed copies, its own noise is used. A variant whose settings make it noisier then gets a wider floor.
+- **When the variant has its own copies,** as with `--full` and the holdout, its own noise is used. A variant whose settings make it noisier then gets a wider floor.
 - A floor below 10⁻¹² (values equal up to rounding) is taken as exactly 0.
 
 Worked example (target equal): the base gives v = e^0.01, its seed copy e^−0.01 and a variant e^0.012. The noise is the standard deviation of (0.01, −0.01), 0.0141, so the floor is √2 × 0.0141 = 0.02. The difference is −0.012 − (−0.01) = −0.002, within the floor.
@@ -565,7 +561,7 @@ Deviations are relative. The level is fitted from all of a cell's bins, so the d
 `[benchmark] scripts` lists your scripts to run, as paths; by default none.
 
 **Outputs.**
-- Each judged run gets `benchmarks/`, holding `benchmarks.tsv` (the metrics' rows, then the scripts'), `cells.tsv` (the cells judged: per cell, whether it is in the judged set of each kind of file, as in "Same cells for all"), `judged.json` (what the judging was made from: the run's stages, its `[benchmark]` settings, its split column and its `[compare] id`; `compare` judges again when they changed) and, with scripts, `context.json` and one table per script.
+- Each judged run gets `benchmarks/`, holding `benchmarks.tsv` (the metrics' rows, then the scripts'), `cells.tsv` (the cells judged: per cell, whether the run embedded it and whether it is in the cells of each partition's twin metrics and each region file's metrics), `judged.json` (what the judging was made from: the run's stages, its `[benchmark]` settings and its split column) and, with scripts, `context.json` and one table per script.
 - `runs/<name>__benchmarks/benchmarks.tsv` has every run's metrics.
 - `runs/<name>__benchmarks/summary.tsv` has one row per metric (category, group, name, target), one column per run, and the `floor_log` column (see "Floors").
 - `runs/<name>__benchmarks/categories.tsv` counts each variant's metrics better, worse and within the floor, per category.
@@ -640,13 +636,13 @@ In reading order, following a run's data:
 
 ## The atlas: a sweep in headway
 
-[headway](https://github.com/bskubi/headway) shows a method as a computation graph and compares versions of it with their benchmark results. After a sweep, template-mC makes a headway **atlas**: every judged run as a version of the method, its results, how the versions relate, and any other methods compared, explored in one page, `runs/<name>__atlas/atlas.html`.
+[headway](https://github.com/bskubi/headway) shows a method as a computation graph and compares versions of it with their benchmark results. After a sweep, template-mC makes a headway **atlas**: every judged run as a version of the method, its results, and how the versions relate, explored in one page, `runs/<name>__atlas/atlas.html`.
 
 ```
-template-mc atlas SETTINGS [--compare DIR ...]   # made again from every result on disk
+template-mc atlas SETTINGS   # made again from every result on disk
 ```
 
-It is also remade, when headway is installed, after `template-mc sweep` (and `sweep --full`), `benchmark`, `holdout`, `compare`, and the embedcompare harness. A failure to make it is reported and does not fail the command that ran first.
+It is also remade, when headway is installed, after `template-mc sweep` (and `sweep --full`), `benchmark` and `holdout`. A failure to make it is reported and does not fail the command that ran first.
 
 - **Versions.** Every judged run of the method is a version, named by its settings: the base run, as `[run] name`, and each sweep variant, by its sweep name without the `__sample<f>` part. Each is built from the method's headway spec (`template_mc.spec.graphspec`, which describes the stages, their equations and their code) with that run's own settings, so versions differ where their settings do. Its **keys** are the swept parts of its settings: `tree`, `design`, and each swept `[method]` setting. Every other method from a comparison is a version too, built from its own spec in embedcompare, with its levers as keys.
 - **The suite.** One headway metric per `[benchmark]` metric, in its category (technical, biological, reproducibility, and any of your own), plus a **scalability** category: run time (hours, the wall time of every step that made the run) and peak memory (GB). There is one figure per `[outputs] umap_colors` column.
@@ -654,17 +650,15 @@ It is also remade, when headway is installed, after `template-mc sweep` (and `sw
 - **Datasets** say which cells a result was judged on, one per source of results:
   - `sweep`: test cells, at the sweep's fractions;
   - `full`: the variants chosen with `--full`, on all cells;
-  - `holdout`: held out, shown only when asked for;
-  - `compared`: the cells every compared method embedded.
+  - `holdout`: held out, shown only when asked for.
 
-  The base run appears in every source it was judged in, which links the sweep and a comparison.
+  The base run appears in every source it was judged in.
 - **Replicates.** A run and its seed copies are one version's replicates, `seed<k>`, so versions' values pair by seed.
 - **Relations:**
   - each sweep variant is a step from the base run;
-  - the sweep is an `alternatives` relation, and a `factorial` over the swept settings when two or more were swept;
-  - the compared methods are `alternatives` with the base run as base.
+  - the sweep is an `alternatives` relation, and a `factorial` over the swept settings when two or more were swept.
 - **Objectives**, one set per dataset, because versions are ranked only where they were judged on the same cells. A set holds each category's mean rank among the versions shown, the mean rank of the categories, their Pareto layer and their Kemeny ranking. headway's guide explains what each ranking rule gives up.
-- **Comparisons kept.** Comparison folders given with `--compare`, or by the harness, are remembered (`runs/<name>__atlas_comparisons.json`) and included in every later rebuild while they exist.
+- **Other methods.** The comparison harness (embedcompare, a separate package) adds the methods it ran as further versions, judged on the cells every compared method embedded.
 
 ## The holdout: judging the final choice once
 
@@ -681,79 +675,13 @@ template-mc holdout SETTINGS --variant VARIANT      # or without --variant: the 
 
 Report the holdout values whatever they show.
 
-## Comparing embedding methods
-
-Other methods' embeddings are judged by exactly the metrics this run is judged by (`[benchmark]`), on the same cells, in the same categories. A separate table says how similar the embeddings are.
-
-```
-template-mc compare SETTINGS --export DIR   # what another method needs, with a README.txt of the files to return
-template-mc compare SETTINGS                # the comparison (the run is judged first if its judging is missing or out of date)
-```
-
-**What another method gives.** Each method is a set of files, each labelled by what it is. A label you leave out makes its metrics "not available" for that method, never 0.
-
-| label | the method's embedding of… | metrics it enables |
-|---|---|---|
-| `embedding` (required) | the cells | every metric except the three below: held-out genome, sensitivity and split cells |
-| `seed` | the cells, with other random seeds (a file, or a list of files): the method's seed copies | the method's own noise (see "Floors") |
-| `twins` | the cells, from each half of a `[benchmark]` partition (run on the CGs of the regions labelled 1, then 2) | held-out genome |
-| `regions` | the cells, from one `[benchmark]` region file's regions alone | sensitivity |
-| `split_cells` | the exported half-cells, in one embedding with the cells | split cells |
-
-The `regions` label is close to, not the same as, this run's own sensitivity. Here a cell is placed by its exact part of the position from those regions, through attribution. Another method can only be rerun on them.
-
-```
-[compare]
-id = "cell_id"                         # the cells-table column their files name cells by
-
-[[compare.method]]
-name = "manticore"
-embedding = "manticore_knn.tsv"
-seed = "manticore_seed1_knn.tsv"
-split_cells = "manticore_halves_knn.tsv"
-twins = {size = ["manticore_size1.tsv", "manticore_size2.tsv"]}
-regions = {cortex_peaks = "manticore_cortex.tsv"}
-```
-
-**File formats.** Each file is tab-separated, in one of two forms.
-- **Neighbour lists**: columns `cell`, `neighbour` and optionally `rank` (otherwise the file's order is the rank), nearest first.
-- **Coordinates**: a column `cell` and numeric columns (the `axis*` columns if there are any).
-
-Many metrics look for neighbours inside a stratum: the same unit, the same cluster, the same depth bin. From a list, the engine keeps the listed neighbours that fall in the stratum, in order. So lists must be long: 100 to 200 neighbours per cell. A cell with fewer than min(5, k) listed neighbours in a stratum is left out of that metric. A (cell, neighbour) pair may be listed only once. With complete lists, a method's metrics equal what its coordinates would give exactly, when no two distances tie (tested).
-
-Cells are named by the cells table's `[compare] id` column (default `cell_id`), or `<h5>::<dataset>` when the table has no such column. Names are read as text in every file, so `0012` stays `0012`. A name may appear only once, in the cells table and in a coordinates file.
-
-**The export.** `--export DIR` writes:
-- `cells.tsv`, the cells to embed (column `cell`, their names);
-- `partitions/` and `regions/`, copies of the BED files;
-- `split_cells/half_cells.h5` and `half_cells.tsv`: the half-cells this run's split-cell metrics use. The h5 file is in amethyst layout, one row per call. Half-cells are named `<cell>__<block>__<half>` and come from the same parents, split by the same blocks.
-- `README.txt`, naming what to send back.
-
-**Same cells for all.** A file **places** a cell when it gives the cell finite coordinates, or lists at least one neighbour for it. A method **loses** a cell when its embedding does not place one of this run's pool or judged cells.
-- The judged and pool cells are those of this run's `cells.tsv` (its `evaluate` and `pool` splits) that every embedding file of every method and seed copy places. One method's lost cells are therefore left out for every method, so that all are compared on the same cells.
-- A partition's twin metrics use, among those, the cells every twin file of that partition places; each region file's metrics likewise. The split-cell metrics use the half-cells every split-cell file places.
-- Within one metric, a cell counts only when every method that has the metric gives it a value. A neighbour list with fewer than min(5, k) listed neighbours of a cell inside a stratum gives it no value there, so that cell is left out of that metric for every method. Each metric's `n` is thus the same for every method.
-
-`cells.tsv` records the cells and half-cells judged, and `methods.tsv` counts each method's lost cells. Strata built on this run's clusters (the "state" when there are no label columns) come from this run's embedding for every method. Label columns make a fairer state.
-
-**Method folders and `collect`.** Every method, this run included, is a folder: `method.json` names its embedding file and any twin, region and split-cell files (relative to the folder), its seed copies (each a file name, its embedding, or a table naming the copy's own embedding, twin, region and split-cell files), its levers and anything else to report; `resources.tsv` holds its costs. `template-mc export SETTINGS` writes this run as one, with each of its seed copies' embedding, twins, region embeddings and half-cells (`seed<k>_*.tsv`) as far as they exist, so that every metric of this run gets a floor in the comparison, and the cells given, embedded and lost. `compare` first judges this run and its existing seed copies again when their judging is missing or out of date, which makes their twins and half-cells. `template-mc collect SETTINGS DIR ... --base NAME --out OUT` judges any set of method folders on the same cells (above), with the reference run's annotations; `--base` must name a method, not a seed copy. It writes the tables below, each method's UMAP coloured like the run's (`OUT/<name>/umap/`), and `resources.tsv` across methods. `compare` is export plus collect over `[[compare.method]]`. The separate harness `embedcompare/` runs other methods and calls the same `collect`.
-
-**Outputs** in `runs/<name>__compare/`:
-- `summary.tsv`: one row per metric, one column per method (this run under its own name) and per seed copy of this run, and this run's `floor_log` (see "Floors").
-- `categories.tsv`: per method and category, the metrics better, worse and within the floor against this run (see "Metric categories"). For a method with seed copies, its own noise enters the floor; otherwise its noise is taken to equal this run's (see "Floors"). A metric with no floor is counted in `no_floor`.
-- `similarity.tsv`: per pair of methods, the **neighbour overlap ratio**: the share of a cell's k neighbours in one embedding that are among its k neighbours in the other, over chance (k ÷ the stratum's other cells). It is given over all cells and broken down by each condition column, label column and this run's clusters, which shows where the methods agree and where they don't. For two coordinate embeddings it also gives the agreement of their clusters (ARI, AMI; k-means with `[outputs] clusters` on the pool cells). Agreement is not quality: two methods can agree because they share a bias.
-- `benchmarks.tsv`: every row, seed copies' included.
-- `methods.tsv`: per method, its input kind; its pool and judged cells, cells embedded and cells lost; the cells judged in common; cells missing from its twin, region and split-cell files; the median number of listed neighbours (the cell itself not counted); its seed copies, labels given and metrics available.
-- `cells.tsv`: every pool and judged cell (and half-cell), with whether it is in the judged set of each kind of file.
-- `resources.tsv`: every method's costs.
-
 ## Leiden clustering of the chosen embedding
 
 Once an embedding is chosen, `template-mc leiden` clusters it with Leiden (Python's `leidenalg` and `igraph`, so no R is needed) over a grid of parameters. Labels for every combination are written, together with what to choose from.
 
 ```
 template-mc leiden SETTINGS                          # this run's embedding
-template-mc leiden SETTINGS --embedding METHOD_DIR   # any method folder, e.g. a compared method's
+template-mc leiden SETTINGS --embedding TABLE        # another embedding of the same cells: a table with a column cell and numeric columns
 ```
 
 ```toml

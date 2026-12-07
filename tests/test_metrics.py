@@ -141,7 +141,7 @@ def test_rows_carry_their_target_whatever_the_name() -> None:
     """The observed row has no target and the ratio row has the metric's, even for a name ending in ": observed"."""
     t, x, _, pool, judged = table(100, 2)
     d = metrics.check({"name": "x: observed", "relation": "same:a", "target": "above", "category": "c"})
-    rows = metrics.judge([d], t, pool, judged, None, {"e": metrics.Spaces(x)}, {}, 5)
+    rows = metrics.judge([d], t, pool, judged, None, metrics.Spaces(x), 5)
     assert rows["metric"].to_list() == ["x: observed", "x: observed: observed"]
     assert rows["target"].to_list() == ["above", None]
 
@@ -182,27 +182,18 @@ def test_no_information_gives_no_value() -> None:
     assert row["value"] is None and row["n"] == 0
 
 
-def test_judge_counts_the_same_cells_for_every_embedding() -> None:
-    """A neighbour list too short for some cells leaves them out of the metric for every embedding, not only its own."""
+def test_a_metric_without_its_inputs_is_not_available() -> None:
+    """A twin metric on a run without twins has an empty value and says why; it is never 0."""
     rng = np.random.default_rng(3)
     n = 120
     t = pl.DataFrame({"a": rng.integers(0, 3, n)})
     x = rng.normal(size=(n, 2))
     on = np.ones(n, bool)
-    order = np.argsort(((x[:, None] - x[None]) ** 2).sum(2), axis=1)[:, 1:]
-    depth = np.where(np.arange(n) < 10, 2, n - 1)                  # the first 10 cells list only 2 neighbours
-    nl = metrics.NeighbourList(np.r_[0, np.cumsum(depth)].astype(np.int64),
-                               np.concatenate([order[i, :depth[i]] for i in range(n)]).astype(np.int64))
-    d = metrics.check({"name": "m", "relation": "same:a", "target": "above", "category": "biological"})
-    alone = metrics.evaluate(d, t, x, on, on, 10)[0]
-    both = metrics.judge([d], t, on, on, None, {"coords": metrics.Spaces(x), "lists": metrics.Spaces(nl)}, {}, 10)
-    first = both.filter(pl.col("metric") == "m")
-    assert alone["n"] == n and first["n"].to_list() == [n - 10, n - 10]
-    assert first["category"].to_list() == ["biological"] * 2 and first["target"].to_list() == ["above"] * 2
-    missing = metrics.judge([metrics.check({"name": "t", "relation": "twin:p", "target": "above",
-                                            "category": "reproducibility"})],
-                            t, on, on, None, {"coords": metrics.Spaces(x)}, {}, 10)
+    d = metrics.check({"name": "t", "relation": "twin:p", "target": "above", "category": "reproducibility"})
+    missing = metrics.judge([d], t, on, on, None, metrics.Spaces(x), 10)
     assert missing["note"][0].startswith("not available") and missing["value"][0] is None
+    both = metrics.judge([d], t, on, on, None, metrics.Spaces(x, {"p": (x, x)}), 10)      # the same embedding twice
+    assert both["n"][0] == n and both["value"][0] == pytest.approx((n - 1) / 10)          # every neighbour shared
 
 
 def test_spread_is_the_weighted_log_sd_ratio() -> None:

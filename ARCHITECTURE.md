@@ -12,7 +12,7 @@ The package `src/template_mc/` is built in layers. A module may import from its 
 | 1 | `io/`, `regions/` | reading and writing: settings, the cells table, BED files, reference CGs, genome partitions, the checkpoint store, plots and genome-browser files; the region builders, which only read and write files. Nothing here knows the method |
 | 2 | `method/` | the method's steps: calls from h5 files, adaptive windows and the calls cache, the feature tree, the template step, the embeddings and the technical correction |
 | 3 | `pipeline.py`, `run_reader.py`, `spec/` | a run: the stages planned, keyed, made and written to the run folder; reading a finished run back; the method's computation graph for headway |
-| 4 | `judge/` | judging embeddings: the metric engine, benchmarks, label deviations, shared departures, half-cells, comparisons with other methods, the holdout, attribution and sweeps |
+| 4 | `judge/` | judging a run: the metric engine, benchmarks, label deviations, shared departures, half-cells, the holdout, attribution and sweeps |
 | 5 | `explore/`, `setup/` | looking at results (the headway atlas of a sweep, Leiden clustering); setting a project up (init, check, the split and fold columns) |
 | 6 | `cli.py` | the `template-mc` command line |
 
@@ -94,14 +94,13 @@ To watch a stage work rather than read it, take its tour (README, "Tours of the 
 | `run_reader.py` | a finished run read back, for the tools that work on one |
 | `spec/graphspec.py` | the method's notation and computation graph for headway (never imported by the method) |
 | `judge/metrics.py` | the metric engine: every neighbour metric is one computation, declared or built in |
-| `judge/judging.py` | the one path by which every embedding is judged on the same cells |
+| `judge/judging.py` | the one path from a finished run's files to the metric engine |
 | `judge/benchmark.py` | benchmarks: runs made if needed and judged by the metrics and your scripts; summaries and floors |
 | `judge/user_scripts.py` | the contract for your own benchmark scripts |
 | `judge/deviations.py` | label deviations: each cell's departure under each labelled region set |
 | `judge/departures.py` | shared departures across the halves of a genome partition |
 | `judge/half_cells.py` | split cells: two half-cells of one cell embedded and compared |
 | `judge/attribute.py` | which parts of the genome each cell's place comes from; region embeddings |
-| `judge/compare.py` | other embedding methods judged by the same metrics on the same cells |
 | `judge/holdout.py` | the holdout cells judged once, after the final choice |
 | `judge/sweep.py` | sweeps: a grid of alternatives, each a full run judged the same way |
 | `explore/atlas.py` | the headway atlas of a sweep: every judged run as a version of the method |

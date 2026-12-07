@@ -48,21 +48,17 @@ CELLS_PER_TASK = 200          # judged cells per task when summing their neighbo
 @dataclass
 class Half:
     """One twin run's departures, on the rows of the judging table: run_row[r] is table row r's row in the twin run
-    (-1: not in it, or not scored there)."""
+    (-1: not scored there)."""
     s: Settings
     run_row: NDArray[np.int64]
 
     @classmethod
-    def of(cls, s: Settings, names: NDArray, log=print) -> "Half":
-        """The twin run of settings s, matched to the judging table's cell names (judging.cell_names)."""
-        from template_mc.judge import judging
+    def of(cls, s: Settings, rows: NDArray[np.int64], log=print) -> "Half":
+        """The twin run of settings s on the judging table's cells, given as their rows in the cells table (a twin
+        run has the cells table of the run it is a twin of)."""
         run = run_reader.load(s, ("calls", "profiles", "model", "coefficients"), "shared departures", log)
-        theirs = judging.cell_names(s, run.cells).to_numpy()
-        at = {name: i for i, name in enumerate(theirs)}
-        scored = run.scored
-        rows = np.array([at.get(x, -1) for x in names], np.int64)
-        rows[rows >= 0] = np.where(scored[rows[rows >= 0]], rows[rows >= 0], -1)
-        return cls(s, rows)
+        rows = np.asarray(rows, np.int64)
+        return cls(s, np.where(run.scored[rows], rows, -1))
 
     def state(self) -> dict:
         run = run_reader.load(self.s, ("calls", "profiles", "model", "coefficients"), "shared departures")
@@ -169,8 +165,9 @@ class Departures:
     folder: Path
 
     @classmethod
-    def of(cls, twins: tuple[Settings, Settings], names: NDArray, folder: Path, log=print) -> "Departures":
-        return cls((Half.of(twins[0], names, log), Half.of(twins[1], names, log)), folder)
+    def of(cls, twins: tuple[Settings, Settings], rows: NDArray[np.int64], folder: Path, log=print) -> "Departures":
+        """rows: the judging table's cells, as their rows in the cells table."""
+        return cls((Half.of(twins[0], rows, log), Half.of(twins[1], rows, log)), folder)
 
     def sums(self, h: int, strata: list, log=print) -> list[NDArray[np.float64]]:
         """sums() on half h (0: the twin run on half 1, 1: on half 2)."""

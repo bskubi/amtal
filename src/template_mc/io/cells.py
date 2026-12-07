@@ -44,6 +44,7 @@ from template_mc.io.settings import Settings
 LEARNS = "_learns"        # the column the reader adds: whether the cell is a train cell the method learns from
 USED = "_used"            # added only when a fraction is below 1: whether the cell is embedded at all
 SPLITS = ("train", "test", "holdout")
+ID = "cell_id"          # the optional column naming each cell (names)
 # the columns a run adds to the cells table in its cells.tsv (pipeline.write_cells_table): t<k> are the coefficients,
 # axis<k> the embedding's axes
 RESULT_COLUMNS = ("status", "calls", "covered_bins", "level", "pseudogroup", "cluster", "umap_x", "umap_y")
@@ -57,9 +58,9 @@ def read(settings: Settings) -> pl.DataFrame:
     d, g, fractions = settings.data, settings.design, settings.fractions
     assert d.cells is not None, \
         f"{settings.path}: [data] cells is required to run (template-mc tree needs only the tree)"
-    # identifying columns as written (a cell id 0012 keeps its zeros; 1.10 stays 1.10): the [compare] id column, h5,
+    # identifying columns as written (a cell id 0012 keeps its zeros; 1.10 stays 1.10): the cell_id column, h5,
     # dataset, split and fold, read as text; fold is made an integer below
-    ids = {settings.compare.id if settings.compare else "cell_id", d.h5, d.dataset, g.split, g.fold}
+    ids = {ID, d.h5, d.dataset, g.split, g.fold}
     header = pl.read_csv(d.cells, separator="\t", n_rows=0).columns
     t = pl.read_csv(d.cells, separator="\t", infer_schema_length=100_000,
                     schema_overrides={c: pl.String for c in ids if c in header})
@@ -91,6 +92,16 @@ def read(settings: Settings) -> pl.DataFrame:
     for f in (0, 1):
         assert (t[LEARNS] & (t[g.fold] == f)).any(), f"no train cells in fold {f}"
     return t
+
+
+def names(settings: Settings, t: pl.DataFrame) -> pl.Series:
+    """Each cell's name (a column cell), for tables that list cells: the cells table's cell_id column, else
+    <h5>::<dataset>."""
+    if ID in t.columns:
+        return t[ID].cast(pl.String).alias("cell")
+    d = settings.data
+    return t.select(pl.concat_str([pl.col(d.h5).cast(pl.String), pl.col(d.dataset).cast(pl.String)],
+                                  separator="::").alias("cell")).to_series()
 
 
 def fingerprint(t: pl.DataFrame) -> str:

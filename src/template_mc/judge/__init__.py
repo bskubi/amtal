@@ -1,1 +1,1 @@
-"""Judging embeddings: the metric engine, benchmarks, deviations, shared departures, half-cells, comparisons with other methods, the holdout, attribution and sweeps."""
+"""Judging a run: the metric engine, benchmarks, deviations, shared departures, half-cells, the holdout, attribution and sweeps."""

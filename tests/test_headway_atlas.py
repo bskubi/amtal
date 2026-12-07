@@ -1,6 +1,5 @@
 """Tests of the sweep's headway atlas (atlas.py) on the fake atlas: versions, keys, values as the benchmark's
 scores, seed copies as replicates, relations, figures, the page; comparisons remembered across rebuilds."""
-import json
 import math
 
 import polars as pl
@@ -85,7 +84,9 @@ def test_values_are_the_benchmark_scores_with_seed_replicates(swept) -> None:
     assert base_result.get("figures", {}).get("sweep", {}).get("umap_timepoint")
 
 
-def test_a_comparison_is_remembered_and_a_method_without_folder_left_out(swept, tmp_path) -> None:
+def test_another_tools_results_are_one_more_dataset(swept, tmp_path) -> None:
+    """build takes more sources of results (atlas.Source): the base run links them with the sweep, and a run that is
+    no version of these settings is left out unless the source says what it is (Source.unknown)."""
     s, out, _ = swept
     folder = tmp_path / "cmp"
     folder.mkdir()
@@ -94,13 +95,10 @@ def test_a_comparison_is_remembered_and_a_method_without_folder_left_out(swept, 
     other = base.with_columns(run=pl.lit("somebody_else"))
     pl.concat([base, other]).write_csv(folder / "benchmarks.tsv", separator="\t")
     logs: list[str] = []
-    atlas.build(s, [folder], log=logs.append)
+    atlas.build(s, [atlas.Source("compared", "compared cells", "Another tool's results.", folder)], log=logs.append)
     assert any("somebody_else" in x and "left out" in x for x in logs)
-    at = Atlas.open(out)
-    (r,) = at.results("default")
-    assert set(r["values"]) == {"sweep", "compared"}                      # the base run links both datasets
-    remembered = json.loads((s.run.runs / "default__atlas_comparisons.json").read_text())
-    assert remembered == [str(folder.resolve())]
-    atlas.build(s, log=lambda _: None)                            # a later rebuild keeps the comparison
     (r,) = Atlas.open(out).results("default")
-    assert "compared" in r["values"]
+    assert set(r["values"]) == {"sweep", "compared"}                      # the base run links both datasets
+    atlas.build(s, log=lambda _: None)                            # the sweep's own atlas again
+    (r,) = Atlas.open(out).results("default")
+    assert set(r["values"]) == {"sweep"}

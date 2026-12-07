@@ -107,11 +107,6 @@ def parents_of(run: FinishedRun, n_cells: int, seed: int) -> NDArray[np.int64]:
     return choose_parents(run.scored, split, tuple(b.evaluate) if b else ("test",), n_cells, seed)
 
 
-def half_cell_id(parent_id: str, block: str, half: int) -> str:
-    """A half-cell's name in exports and other methods' files (compare.py)."""
-    return f"{parent_id}__{block}__{half}"
-
-
 def parent_calls(run: FinishedRun, parents: NDArray[np.int64], log=print, what: str = "split cells"
                  ) -> Iterator[tuple[int, NDArray, NDArray, NDArray, NDArray, NDArray]]:
     """Each parent's calls read from its h5 file, one call per row: (row, chromosome index, CG index, methylated 0/1,
@@ -134,37 +129,6 @@ def parent_calls(run: FinishedRun, parents: NDArray[np.int64], log=print, what: 
                     window[on] = of_window[name][cg[on]]
                 yield int(row), ch, cg, m, pos, window
             log(f"  {what}: {min(a + chunk, len(parents)):,} of {len(parents):,} cells")
-
-
-def export(s: Settings, out: Path, blocks: tuple[str, ...], n_cells: int, seed: int = 0, log=print) -> Path:
-    """The half-cells of a finished run, for another method to embed (compare.py): the same parents and the same
-    split by block as run() makes. Writes out/half_cells.h5 (amethyst layout: /CG/<half-cell>/1 with chr, pos, c, t;
-    one row per call, positions as in [data] position_base) and out/half_cells.tsv (half_cell, parent, block, half,
-    calls); half-cells are named <parent name>__<block>__<half>, the parent's name as judging.cell_names gives it."""
-    import h5py
-    run = run_reader.load(s, ("calls", "coefficients"), "split cells export", log)
-    from template_mc.judge.judging import cell_names
-    ids = cell_names(s, run.cells).to_numpy()
-    names = np.array(list(run.ctx.cgs), dtype="S")
-    out.mkdir(parents=True, exist_ok=True)
-    rows = []
-    with h5py.File(out / "half_cells.h5", "w") as f:
-        for row, ch, cg, m, pos, window in parent_calls(run, parents_of(run, n_cells, seed), log,
-                                                        "split cells export"):
-            for block in blocks:
-                h = halves(block_keys(block, ch, cg, pos, window), row, seed)
-                for which, sel in ((1, h), (2, ~h)):
-                    name = half_cell_id(ids[row], block, which)
-                    table = np.zeros(int(sel.sum()), dtype=[("chr", names.dtype), ("pos", "i8"), ("c", "i4"),
-                                                            ("t", "i4")])
-                    table["chr"], table["pos"] = names[ch[sel]], pos[sel] + s.data.position_base
-                    table["c"], table["t"] = m[sel], 1 - m[sel]
-                    f.create_dataset(f"CG/{name}/1", data=table, compression="gzip")
-                    rows.append({"half_cell": name, "parent": ids[row], "block": block, "half": which,
-                                 "calls": int(sel.sum())})
-    pl.DataFrame(rows).write_csv(out / "half_cells.tsv", separator="\t")
-    log(f"split cells export: {len(rows):,} half-cells in {out / 'half_cells.h5'}")
-    return out / "half_cells.tsv"
 
 
 def bin_counts(model_bin: NDArray[np.int64], m: NDArray) -> tuple[NDArray[np.int64], NDArray, NDArray]:
@@ -232,7 +196,7 @@ def prepare_halves(run: FinishedRun, H: NDArray, parent: NDArray[np.int64]) -> N
 
 def judge(s: Settings, half_cells, log=print) -> pl.DataFrame:
     """The split-cell metrics (metrics.builtin) on a half-cells table, judged as benchmark.judge_folder judges them
-    (judging.judge_embeddings); also writes split_cells.tsv and the plot."""
+    (judging.judge_run); also writes split_cells.tsv and the plot."""
     import dataclasses
     from template_mc.judge import judging
     from template_mc.judge import metrics
@@ -241,8 +205,7 @@ def judge(s: Settings, half_cells, log=print) -> pl.DataFrame:
         s = dataclasses.replace(s, benchmark=Benchmark())
     decls = [d for d in metrics.builtin(s.benchmark, [], ["x"]) if d["group"] == NAME]
     folder = s.run.runs / s.run.name
-    ours = judging.run_embedding(s, half_cells=Path(half_cells))
-    table = judging.judge_embeddings(s, decls, [ours], half_cells=Path(half_cells), log=log).rows.drop("run")
+    table = judging.judge_run(s, decls, half_cells=Path(half_cells), log=log).rows
     out = folder / NAME
     table.write_csv(out / "split_cells.tsv", separator="\t")
     plot(table, out, s.run.name)

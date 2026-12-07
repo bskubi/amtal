@@ -26,7 +26,7 @@ How a file is read (read_section, the same for every section):
   - an empty text leaves an optional setting (one whose default is none) unset, path or text alike
 Then each section's own function checks what the types cannot say (allowed values, settings that go together), and
 load checks what spans sections. Names that become folder or file names (the run's name, sweep design names, tree
-source names, compared methods' names) must be non-empty, without "/", and not "." or ".." (check_name).
+source names) must be non-empty, without "/", and not "." or ".." (check_name).
 """
 import dataclasses
 import tomllib
@@ -241,25 +241,6 @@ class Benchmark:
 
 
 @dataclass(frozen=True)
-class CompareMethod:
-    """[[compare.method]]: another embedding method's results (compare.py): files of neighbour lists or
-    coordinates, each labelled by what it is. Files are resolved paths as text."""
-    name: str
-    embedding: str                                    # its embedding of the cells (required)
-    seed: tuple[str, ...] = ()                        # the same method with other seeds: its own noise
-    twins: tuple[tuple[str, tuple[str, str]], ...] = ()   # (partition name, (half 1, half 2)): held-out genome
-    regions: tuple[tuple[str, str], ...] = ()         # (region file name, embedding from those regions alone)
-    split_cells: str | None = None                    # its embedding of the exported half-cells
-
-
-@dataclass(frozen=True)
-class Compare:
-    """[compare]: other embedding methods judged by the same [benchmark] metrics as this run (compare.py)."""
-    id: str = "cell_id"                               # the cells-table column the other methods' files name cells by
-    methods: tuple[CompareMethod, ...] = ()
-
-
-@dataclass(frozen=True)
 class Leiden:
     """[leiden]: the Leiden clustering grid run on one chosen embedding (leiden.py)."""
     n_neighbors: tuple[int, ...] = (15, 30)
@@ -282,7 +263,6 @@ class Settings:
     sweep: Sweep | None = None
     benchmark: Benchmark | None = None
     windows: Windows = field(default_factory=Windows)
-    compare: Compare | None = None
     leiden: Leiden = field(default_factory=Leiden)
     fractions: Fractions = field(default_factory=Fractions)    # set by the sweep, never by the settings file
 
@@ -586,42 +566,6 @@ def infer_roles(b: Benchmark, data: Data, design: Design) -> Benchmark:
     return dataclasses.replace(b, **values)
 
 
-def _compare(table: dict, here: Path) -> Compare:
-    def path(value: Any, where: str) -> str:
-        return str(read_value(value, Path, where, here))
-
-    def method(item: Any) -> CompareMethod:
-        where = f"[[compare.method]] {item.get('name', '') if isinstance(item, dict) else ''}".rstrip()
-
-        def seed(value: Any) -> tuple[str, ...]:      # one file, or a list of them
-            assert isinstance(value, (str, list)), f"{where} seed: a file or a list of files, not {value!r}"
-            return tuple(path(x, f"{where} seed") for x in ([value] if isinstance(value, str) else value))
-
-        def twins(value: Any) -> tuple[tuple[str, tuple[str, str]], ...]:
-            assert isinstance(value, dict) and all(isinstance(v, list) and len(v) == 2 for v in value.values()), \
-                f"{where} twins: per partition a list of two files (half 1, half 2)"
-            return tuple((str(k), (path(v[0], f"{where} twins"), path(v[1], f"{where} twins")))
-                         for k, v in value.items())
-
-        def regions(value: Any) -> tuple[tuple[str, str], ...]:
-            assert isinstance(value, dict), f"{where} regions: a table of region file name = embedding file"
-            return tuple((str(k), path(v, f"{where} regions")) for k, v in value.items())
-        return read_section(item, CompareMethod, where, here, convert={
-            "embedding": lambda v: path(v, f"{where} embedding"), "seed": seed, "twins": twins,
-            "regions": regions, "split_cells": lambda v: path(v, f"{where} split_cells")})
-
-    table = dict(table)
-    methods = table.pop("method", [])
-    assert isinstance(methods, list), "[[compare.method]]: one table per method"
-    compare = read_section(table, Compare, "[compare]", here, internal=("methods",))
-    methods = tuple(method(m) for m in methods)
-    for m in methods:
-        check_name(m.name, "[[compare.method]] name")
-    names = [m.name for m in methods]
-    assert len(set(names)) == len(names), "[[compare.method]]: two methods with the same name"
-    return dataclasses.replace(compare, methods=methods)
-
-
 def _leiden(table: dict, here: Path) -> Leiden:
     leiden = read_section(table, Leiden, "[leiden]", here)
     assert set(leiden.weighting) <= {"umap", "jaccard"}, "[leiden] weighting: umap or jaccard"
@@ -635,8 +579,7 @@ def _leiden(table: dict, here: Path) -> Leiden:
     return leiden
 
 
-SECTIONS = ("data", "design", "method", "outputs", "tree", "windows", "run", "sweep", "benchmark", "compare",
-            "leiden")
+SECTIONS = ("data", "design", "method", "outputs", "tree", "windows", "run", "sweep", "benchmark", "leiden")
 
 
 def load(path: str | Path) -> Settings:
@@ -663,5 +606,4 @@ def load(path: str | Path) -> Settings:
         outputs=_outputs(raw.get("outputs", {}), here), tree=tree,
         sweep=_sweep(raw["sweep"], here, tree, design) if "sweep" in raw else None,
         benchmark=infer_roles(_benchmark(raw["benchmark"], here), data, design) if "benchmark" in raw else None,
-        windows=windows, compare=_compare(raw["compare"], here) if "compare" in raw else None,
-        leiden=_leiden(raw.get("leiden", {}), here))
+        windows=windows, leiden=_leiden(raw.get("leiden", {}), here))

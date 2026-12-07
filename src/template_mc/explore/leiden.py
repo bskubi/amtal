@@ -1,13 +1,14 @@
 """Leiden clustering of one chosen embedding, over a grid of its parameters ([leiden] in the settings).
 
-    template-mc leiden SETTINGS [--embedding METHOD_FOLDER] [--out DIR]
+    template-mc leiden SETTINGS [--embedding TABLE] [--out DIR]
 
-Meant for the end, once an embedding has been chosen: the default embedding is this run's own (its method folder,
-made by `template-mc export` if missing); any method folder works (compare.py), e.g. a compared method's.
+Meant for the end, once an embedding has been chosen: the default embedding is this run's own (the axes of its
+cells.tsv). --embedding takes any other embedding of the run's cells instead: a tab-separated table with a column
+cell (the cells' names: cells.names) and numeric columns (its axis* columns if it has any, else every numeric one).
 
-Cells: the reference run's pool and judged cells ([benchmark] pool and evaluate; judging.annotation_table), or
-without a [benchmark] every cell whose split is not holdout, that the embedding places (finite coordinates); holdout
-cells are never clustered.
+Cells: the run's pool and judged cells ([benchmark] pool and evaluate; judging.annotation_table), or without a
+[benchmark] every cell whose split is not holdout, that the embedding places (finite coordinates); holdout cells are
+never clustered.
 
 Steps
   graph      for each n_neighbors and weighting: each cell's k nearest cells in the embedding (exact for up to
@@ -45,8 +46,6 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import scipy.sparse as sp
-
-from template_mc.judge import compare
 
 from template_mc.judge import judging
 from template_mc.util.resources import Monitor
@@ -123,25 +122,35 @@ def cells_clustered(s: Settings) -> pl.DataFrame:
     return t.filter(pl.col(s.design.split).cast(pl.String) != "holdout")
 
 
+def coordinates(table: pl.DataFrame, embedding: Path | None) -> np.ndarray:
+    """The embedding on the rows of table (the run's cells): the run's own axes, or the table at embedding (module
+    docstring), matched by cell name; NaN for a cell it lacks."""
+    if embedding is None:
+        return judging.axes(table)
+    e = judging.read_table(embedding, ("cell",))
+    assert "cell" in e.columns, f"{embedding}: needs a column cell and numeric coordinate columns"
+    assert not e["cell"].is_duplicated().any(), f"{embedding}: a cell is named more than once"
+    columns = [c for c in e.columns if c.startswith("axis")] or [c for c in e.columns
+                                                                 if c != "cell" and e[c].dtype.is_numeric()]
+    assert columns, f"{embedding}: no numeric columns"
+    e = e.select("cell", pl.col(columns).cast(pl.Float64).name.prefix("axis:"))
+    return judging.axes(table.select("cell").join(e, on="cell", how="left", maintain_order="left"))
+
+
 def run(s: Settings, embedding: Path | None = None, out: Path | None = None, log=print) -> Path:
-    """The Leiden grid on one embedding (module docstring): embedding a method folder (default this run's, exported
-    again by compare.export_ours), out the output folder (default <runs>/<name>/leiden). Returns out."""
+    """The Leiden grid on one embedding (module docstring): embedding a coordinates table (default: this run's own
+    axes), out the output folder (default <runs>/<name>/leiden). Returns out."""
     from sklearn.metrics import adjusted_mutual_info_score as ami, adjusted_rand_score as ari
     le = s.leiden
     folder = s.run.runs / s.run.name
-    if embedding is None:
-        embedding = folder / "method"
-        compare.export_ours(s, embedding, log=log)       # always: a run remade under its name has a new embedding
-    spec = compare.read_method_folder(Path(embedding))
+    name = s.run.name if embedding is None else Path(embedding).stem
     out = Path(out) if out else folder / "leiden"
     out.mkdir(parents=True, exist_ok=True)
-    emb = judging.read_file(spec.embedding)
-    assert not judging.is_list(emb), "leiden: the embedding must be coordinates, not neighbour lists"
     table = cells_clustered(s)
-    table = table.filter(pl.col("cell").is_in(list(judging.placed(emb))))
-    x = judging.space(emb, table["cell"].to_numpy())
-    assert isinstance(x, np.ndarray), "leiden: the embedding must be coordinates"   # (checked above: not lists)
-    log(f"leiden: {spec.name}, {len(x):,} cells x {x.shape[1]} dimensions")
+    x = coordinates(table, embedding)
+    placed = np.isfinite(x).all(1)
+    table, x = table.filter(pl.Series(placed)), x[placed]
+    log(f"leiden: {name}, {len(x):,} cells x {x.shape[1]} dimensions")
     b = s.benchmark
     against = [c for c in ([*b.labels, *b.condition] if b else []) if c in table.columns]
 
@@ -182,8 +191,8 @@ def run(s: Settings, embedding: Path | None = None, out: Path | None = None, log
     summary = pl.DataFrame(rows)
     summary.write_csv(out / "summary.tsv", separator="\t", float_precision=4)
     pl.DataFrame(graphs).write_csv(out / "graphs.tsv", separator="\t")
-    _plot_summary(summary, out, spec.name, le.seeds)
-    _umaps(s, table, x, labels, summary, out, spec.name, log)
+    _plot_summary(summary, out, name, le.seeds)
+    _umaps(s, table, x, labels, summary, out, name, log)
     log(f"leiden: wrote {out}")
     return out
 

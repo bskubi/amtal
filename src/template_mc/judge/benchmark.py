@@ -36,7 +36,7 @@ Judging one run (judge_folder), into <run>/benchmarks/ (benchmarks_holdout/ for 
   3. the engine's inputs: split cells ([benchmark] split_cells; half_cells.py), region embeddings
      ([benchmark] regions_should, regions_shouldnt, regions; attribute.region_embeddings) and deviations
      ([benchmark] deviations; deviations.py), as far as the metrics need them
-  4. every metric on the run, through the same functions that judge other methods (judging.judge_embeddings)
+  4. every metric on the run (judging.judge_run)
   Writes benchmarks.tsv (the metrics' rows, then the scripts' rows), cells.tsv (the cells judged) and judged.json
   (what the judging was made from: judged_up_to_date).
 
@@ -354,7 +354,7 @@ def engine_inputs(s: Settings, folder: Path, decls: list[dict], tag: str = "", l
     and left out: its metrics are then "not available"."""
     b, got = s.benchmark, EngineInputs()
     assert b is not None, f"{s.path}: needs [benchmark]"
-    # an earlier judging's files go first, so a step that fails now leaves none behind for compare to pick up
+    # an earlier judging's files go first, so a step that fails now leaves none behind
     for stale in (folder / f"split_cells{tag}" / "half_cells.tsv", folder / "deviations" / "deviations.tsv"):
         stale.unlink(missing_ok=True)
     if b.split_cells:
@@ -381,13 +381,13 @@ def engine_inputs(s: Settings, folder: Path, decls: list[dict], tag: str = "", l
 
 
 def judging_record(s: Settings) -> dict:
-    """What a run's judging is made from (judged.json): its stages (run.json), its [benchmark] settings, its split
-    column ([design] split) and its cell names' column ([compare] id)."""
+    """What a run's judging is made from (judged.json): its stages (run.json), its [benchmark] settings and its
+    split column ([design] split)."""
     folder = s.run.runs / s.run.name
     assert s.benchmark is not None, f"{s.path}: needs [benchmark]"
     return json.loads(json.dumps({"stages": json.loads((folder / "run.json").read_text())["stages"],
-                                  "benchmark": dataclasses.asdict(s.benchmark), "split": s.design.split,
-                                  "compare id": s.compare.id if s.compare else None}, default=str, sort_keys=True))
+                                  "benchmark": dataclasses.asdict(s.benchmark), "split": s.design.split},
+                                 default=str, sort_keys=True))
 
 
 def judged_up_to_date(s: Settings, tag: str = "") -> bool:
@@ -411,9 +411,8 @@ def judge_folder(s: Settings, folder: Path, twins: dict[str, tuple[Path, Path]] 
     tables = run_scripts(s, folder, out, twins, log)
     decls = declared(s)
     got = engine_inputs(s, folder, decls, tag, log)
-    ours = judging.run_embedding(s, twins, got.regions, got.half_cells)
-    judged = judging.judge_embeddings(s, decls, [ours], got.deviations, got.half_cells, log)
-    engine = judged.rows.drop("run")
+    judged = judging.judge_run(s, decls, twins, got.regions, got.half_cells, got.deviations, log)
+    engine = judged.rows
     judged.record.write_csv(out / "cells.tsv", separator="\t")
     if got.half_cells is not None:
         from template_mc.judge import half_cells

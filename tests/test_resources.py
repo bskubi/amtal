@@ -12,7 +12,7 @@ import pytest
 from template_mc import pipeline
 
 from template_mc.util import resources
-from template_mc.util.resources import Monitor, limited_threads_env, run_command
+from template_mc.util.resources import Monitor
 from template_mc.io.settings import load
 from template_mc.util.workers import Workers
 import fake
@@ -82,88 +82,6 @@ def test_sampling_reads_only_the_watched_tree(monkeypatch) -> None:
         time.sleep(0.6)
     assert not calls
     assert len(samples) >= 6, samples                # planned: every 20 ms (about 25 samples in 0.6 s)
-
-
-def test_run_command_measures_the_child(tmp_path) -> None:
-    code = f"import numpy as np, time; a = np.ones(40_000_000); time.sleep({HOLD_S}); print(a.sum())"
-    r = run_command([sys.executable, "-c", code], tmp_path / "log.txt", interval=0.05)
-    assert r["exit_code"] == 0 and r["peak_rss_gb"] > 0.3 and r["processes"] >= 1
-    assert "40000000" in (tmp_path / "log.txt").read_text()
-
-
-def test_shared_pages_are_counted_once(tmp_path) -> None:
-    # a process touches 0.5 GB and forks 4 children that only sleep: they share its pages copy-on-write. Summed RSS
-    # would report about 2.5 GB; PSS splits the shared pages, so the real use (about 0.5 GB) is reported
-    code = ("import numpy as np, os, time\n"
-            "a = np.ones(62_500_000)\n"
-            "for _ in range(4):\n"
-            "    if os.fork() == 0:\n"
-            f"        time.sleep({HOLD_S})\n"
-            "        os._exit(0)\n"
-            f"time.sleep({HOLD_S})\n")
-    r = run_command([sys.executable, "-c", code], tmp_path / "log.txt", interval=0.05)
-    assert r["exit_code"] == 0 and r["memory_measure"] == "PSS"
-    assert 0.4 < r["peak_rss_gb"] < 0.9, r
-
-
-def test_reparented_processes_are_still_watched(tmp_path) -> None:
-    # the command starts a grandchild through a middle process that exits at once (a double fork): the grandchild is
-    # reparented to init but stays in the command's session, so its memory is still counted
-    code = ("import os, time\n"
-            "if os.fork() == 0:\n"
-            "    if os.fork() == 0:\n"
-            f"        import numpy as np; a = np.ones(40_000_000); time.sleep({HOLD_S}); os._exit(0)\n"
-            "    os._exit(0)\n"
-            f"time.sleep({HOLD_S + 0.5})\n")
-    r = run_command([sys.executable, "-c", code], tmp_path / "log.txt", interval=0.05)
-    assert r["exit_code"] == 0 and r["peak_rss_gb"] > 0.3, r
-
-
-def test_limits_stop_the_command(tmp_path) -> None:
-    r = run_command([sys.executable, "-c", "import time; time.sleep(30)"], tmp_path / "t.txt", timeout_s=0.5)
-    assert r["stopped"] == "time" and r["wall_s"] < 10
-    code = "import numpy as np, time; a = np.ones(125_000_000); time.sleep(30)"           # 1 GB
-    r = run_command([sys.executable, "-c", code], tmp_path / "m.txt", memory_limit_gb=0.3)
-    assert r["stopped"] == "memory" and r["wall_s"] < 20
-
-
-def test_processes_left_running_are_killed(tmp_path) -> None:
-    pid_file = tmp_path / "pid"
-    code = ("import subprocess, sys\n"
-            f"p = subprocess.Popen(['sleep', '60'])\nopen({str(pid_file)!r}, 'w').write(str(p.pid))\n")
-    r = run_command([sys.executable, "-c", code], tmp_path / "log.txt")
-    assert r["exit_code"] == 0 and r["stopped"] is None and r["left_running"] == 1
-    pid = int(pid_file.read_text())
-    time.sleep(0.2)
-    assert not _alive(pid)
-
-
-def test_interrupted_run_command_kills_the_session(tmp_path) -> None:
-    """An exception while run_command waits (here Ctrl-C, a KeyboardInterrupt in this thread) kills the command and
-    every process it started before the exception goes on."""
-    pid_file = tmp_path / "pid"
-    code = ("import subprocess, time\n"
-            f"p = subprocess.Popen(['sleep', '60'])\nopen({str(pid_file)!r}, 'w').write(str(p.pid))\n"
-            "time.sleep(60)\n")
-
-    def interrupt() -> None:                         # Ctrl-C once the command has started its child
-        while not pid_file.exists() or not pid_file.read_text():
-            time.sleep(0.02)
-        os.kill(os.getpid(), signal.SIGINT)
-
-    threading.Thread(target=interrupt, daemon=True).start()
-    with pytest.raises(KeyboardInterrupt):
-        run_command([sys.executable, "-c", code], tmp_path / "log.txt")
-    time.sleep(0.2)
-    assert not _alive(int(pid_file.read_text()))
-
-
-def test_thread_limits_reach_the_command(tmp_path) -> None:
-    """limited_threads_env sets the numerical libraries' thread variables for the command only."""
-    code = "import os; print(os.environ['OMP_NUM_THREADS'], os.environ['OPENBLAS_NUM_THREADS'], " \
-           "os.environ['MKL_NUM_THREADS'])"
-    r = run_command([sys.executable, "-c", code], tmp_path / "log.txt", env=limited_threads_env(3))
-    assert r["exit_code"] == 0 and (tmp_path / "log.txt").read_text().split() == ["3", "3", "3"]
 
 
 def test_run_writes_resources_and_reuses_recorded_costs(tmp_path) -> None:

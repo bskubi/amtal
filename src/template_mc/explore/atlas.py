@@ -1,19 +1,17 @@
-"""A headway atlas of a sweep: every judged run as a version of the method, its benchmark results, how the versions
-relate, and the other methods compared, explored in one page (headway, https://github.com/bskubi/headway, 0.13 or
-later).
+"""A headway atlas of a sweep: every judged run as a version of the method, its benchmark results and how the
+versions relate, explored in one page (headway, https://github.com/bskubi/headway, 0.13 or later).
 
-    template-mc atlas SETTINGS [--compare DIR ...] [--out DIR]
+    template-mc atlas SETTINGS [--out DIR]
 
-Made after `template-mc sweep` (and after `sweep --full`, `holdout` and `compare`) when headway is installed, and by
-this command at any time; it is rebuilt from scratch from the results on disk, so it always shows what is there.
+Made after `template-mc sweep` (and after `sweep --full` and `holdout`) when headway is installed, and by this
+command at any time; it is rebuilt from scratch from the results on disk, so it always shows what is there.
 
 What goes in
   versions   every judged run of the method, named by its settings: the base run (the settings file's [run] name)
              and each sweep variant (its sweep name without the __sample<f> part, which only says which cells it
              used). Each version is built from the method's headway spec with that run's own settings
              (template_mc.spec.graphspec.spec(settings)), and labelled with keys: the swept parts of its settings (tree,
-             design, and each swept [method] setting). Every other method from a comparison is a version too, built
-             from its own spec (embedcompare.methods.<kind>_graphspec.spec(levers)), with its levers as keys
+             design, and each swept [method] setting)
   suite      one headway suite made from the [benchmark] metrics (suite()): one headway metric per benchmark metric,
              in its category (technical, biological, reproducibility, ...); plus a scalability category (run time and
              peak memory); one figure per [outputs] umap_colors column
@@ -21,9 +19,7 @@ What goes in
                sweep      the sweep's runs (runs/<name>__benchmarks): test cells, at the sweep's fractions
                full       the chosen variants on all cells (runs/<name>__full)
                holdout    the holdout's judging (runs/<name>__holdout), marked held out
-               compared   a comparison with other methods (runs/<name>__compare, or an embedcompare results
-                          folder): the cells every compared method embedded
-             The base run is in every dataset it was judged in, which is what links the sweep and a comparison
+             The base run is in every dataset it was judged in
   values     a metric's value is its score, the number the category summaries compare (benchmark.metric_score):
              for a target "above" the log of its ratio, for "below" minus it, for "equal" minus its absolute value;
              so for every metric higher is better and 0 is "no structure" (ratio 1). The ratios themselves are in each
@@ -32,25 +28,26 @@ What goes in
              values pair by seed
   relations  each sweep variant is a step from the base run (a variant of its settings); the sweep is an
              "alternatives" relation (the base and its variants), and, when two or more settings were swept, a
-             "factorial" over them; the compared methods are an "alternatives" relation with the base run as base
+             "factorial" over them
   objectives per dataset (versions are ranked only where they were judged on the same cells): each category's mean
              rank among the versions shown, the mean rank of the categories, their Pareto layer and Kemeny ranking
              (headway's rank rules: see its guide)
 
-Writes <runs>/<name>__atlas/ (the atlas folder: headway's format) and in it atlas.html (the page). The comparison
-folders given are remembered (<runs>/<name>__atlas_comparisons.json) and included in every later rebuild while they
-exist.
+Writes <runs>/<name>__atlas/ (the atlas folder: headway's format) and in it atlas.html (the page).
+
+Other tools' results. build takes more sources of results (a Source subclass saying how its runs are named, costed
+and plotted, and what version a run it alone has is: a VersionData with its own spec) and shows them beside the
+sweep's; the comparison harness (embedcompare) adds the other methods it ran this way.
 """
 import hashlib
-import importlib
 import json
 import math
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import polars as pl
 
@@ -69,18 +66,46 @@ SCALABILITY = (("hours", "run time (hours)", "Wall time of every step that made 
 # ---- the sources of results ------------------------------------------------------------------------------------------
 @dataclass
 class Source:
-    """One folder of judged results, as one headway dataset."""
-    dataset: str                 # the dataset key: sweep, full, holdout, compared, compared_2, ...
+    """One folder of judged results, as one headway dataset: here the runs of these settings. A subclass describes
+    another tool's results by overriding version_of, resources, figures and unknown."""
+    dataset: str                 # the dataset key: sweep, full, holdout, ...
     name: str
     desc: str
     folder: Path                 # holds benchmarks.tsv
     heldout: bool = False
-    kind: str = "runs"           # runs: template-mC runs (resources and plots in runs/<run>/); collect: a comparison
-    methods: Path | None = None  # collect: the method folders (embedcompare <out>/methods), if any
+
+    def version_of(self, run: str, s: Settings) -> tuple[str, str]:
+        """(version name, replicate id) of a judged run's name."""
+        seed = s.run.seed
+        m = SEED_COPY.match(run)
+        if m:
+            run, seed = m["run"], s.run.seed + int(m["seed"])   # copy k runs with seed + k (benchmark.seed_copies)
+        tag = sweep.sample_tag(s) if s.sweep is not None else ""
+        if tag and run.startswith(s.run.name + tag):
+            run = s.run.name + run[len(s.run.name + tag):]
+        return run, f"seed{seed}"
+
+    def resources(self, s: Settings) -> dict[str, dict[str, float]]:
+        """{run: {"hours", "peak_gb"}} of the source's runs (their resources.tsv)."""
+        out = {}
+        for run in pl.read_csv(self.folder / "benchmarks.tsv", separator="\t", infer_schema_length=0)["run"].unique():
+            f = s.run.runs / run / "resources.tsv"
+            if f.exists():
+                out[run] = cost(pl.read_csv(f, separator="\t", infer_schema_length=0))
+        return out
+
+    def figures(self, s: Settings, run: str, version: str) -> dict[str, dict]:
+        """A run's UMAP images, by figure key."""
+        return umap_figures(s, s.run.runs / run / "umap")
+
+    def unknown(self, version: str, log) -> "VersionData | None":
+        """The version of a run that is no version of these settings; None leaves it out."""
+        log(f"atlas: run {version} matches no version of these settings; left out")
+        return None
 
 
-def sources(s: Settings, compare: Sequence[Path] = ()) -> list[Source]:
-    """The folders of results there are (module docstring)."""
+def sources(s: Settings) -> list[Source]:
+    """The folders of this settings file's results there are (module docstring)."""
     runs, name = s.run.runs, s.run.name
     sw = s.sweep
     share = (f"at the sweep's fractions (train {sw.train_fraction:g}, test {sw.test_fraction:g})"
@@ -96,15 +121,6 @@ def sources(s: Settings, compare: Sequence[Path] = ()) -> list[Source]:
              "The holdout cells, judged once for the base run and the chosen variant (template-mc holdout).", True)):
         if (folder / "benchmarks.tsv").exists():
             out.append(Source(key, title, desc, folder, held))
-    found = [(runs / f"{name}__compare").resolve()] if (runs / f"{name}__compare" / "benchmarks.tsv").exists() else []
-    folders = list(dict.fromkeys([*found, *[Path(x).resolve() for x in compare]]))   # each folder once
-    for k, d in enumerate(folders):
-        results = d / "results" if (d / "results" / "benchmarks.tsv").exists() else d
-        assert (results / "benchmarks.tsv").exists(), f"atlas: no comparison results (benchmarks.tsv) in {d}"
-        methods = next((p for p in (results.parent / "methods", results / "methods") if p.is_dir()), None)
-        out.append(Source("compared" if k == 0 else f"compared_{k + 1}", "compared cells" if k == 0 else
-                          f"compared cells ({d.name})", "The base run and other methods, judged on the cells every "
-                          f"compared method embedded ({results}).", results, kind="collect", methods=methods))
     return out
 
 
@@ -125,11 +141,11 @@ def suite(s: Settings, metric_rows: pl.DataFrame, dataset_list: list[Source]):
     rows = metric_rows.unique(["benchmark", "metric"], maintain_order=True).sort(["category", "benchmark", "metric"])
     signature = json.dumps([list(r) for r in rows.select("benchmark", "metric", "category", "target").iter_rows()])
     version = hashlib.sha1(signature.encode()).hexdigest()[:8]
-    B = Suite("template-mc benchmark", "The [benchmark] metrics of template-mC (metrics.py, judging.py), each "
+    B = Suite("template-mc benchmark", "The [benchmark] metrics of template-mC (metrics.py), each "
               "given as its score: higher is better, 0 is a ratio of 1 (no structure).", version=version)
     i = B.index("i", "i", "cell", "a judged cell")
     r = B.index("r", "r", "axis", "a dimension of the embedding")
-    x = B.symbol("x", "x_{ir}", "embedding", "The method's coordinates of each cell (or its neighbour lists).",
+    x = B.symbol("x", "x_{ir}", "embedding", "The method's coordinates of each cell.",
                  dims=(i, r), role="input")
     a = B.symbol("a", "a_i", "annotations", "Each cell's design values, labels, calls and the other columns the "
                  "metrics use (judging.annotation_table).", dims=(i,), role="input")
@@ -158,9 +174,8 @@ def suite(s: Settings, metric_rows: pl.DataFrame, dataset_list: list[Source]):
     by_category["scalability"] = [k for k, _, _ in SCALABILITY]
     for c, keys in by_category.items():
         B.category(c, c, f"The {c} metrics.", metrics=keys)
-    # objectives rank versions within one dataset: only there were they judged on the same cells (a sweep variant
-    # has no result on the compared cells, another method none on the sweep's), and a version missing a dataset an
-    # objective spans would get no score
+    # objectives rank versions within one dataset: only there were they judged on the same cells, and a version
+    # missing a dataset an objective spans would get no score
     cats = list(by_category)
     for src in dataset_list:
         d, on = src.dataset, f" on {src.name}"
@@ -180,35 +195,8 @@ def suite(s: Settings, metric_rows: pl.DataFrame, dataset_list: list[Source]):
 
 
 # ---- reading one source ---------------------------------------------------------------------------------------------
-def _version_of(run: str, s: Settings, src: Source) -> tuple[str, str]:
-    """(version name, replicate id) of a judged run's name."""
-    seed = s.run.seed
-    m = SEED_COPY.match(run)
-    if m:
-        run, seed = m["run"], s.run.seed + int(m["seed"])   # copy k runs with seed + k (benchmark.seed_copies)
-    tag = sweep.sample_tag(s) if s.sweep is not None else ""
-    if src.kind == "runs" and tag and run.startswith(s.run.name + tag):
-        run = s.run.name + run[len(s.run.name + tag):]
-    return run, f"seed{seed}"
-
-
-def _resources(src: Source, s: Settings) -> dict[str, dict[str, float]]:
-    """{run: {"hours", "peak_gb"}} of the source's runs."""
-    out = {}
-    if src.kind == "runs":
-        for run in pl.read_csv(src.folder / "benchmarks.tsv", separator="\t", infer_schema_length=0)["run"].unique():
-            f = s.run.runs / run / "resources.tsv"
-            if f.exists():
-                t = pl.read_csv(f, separator="\t", infer_schema_length=0)
-                out[run] = _cost(t)
-    elif (src.folder / "resources.tsv").exists():
-        t = pl.read_csv(src.folder / "resources.tsv", separator="\t", infer_schema_length=0)
-        for (method,), g in t.group_by(["method"], maintain_order=True):
-            out[str(method)] = _cost(g)
-    return out
-
-
-def _cost(t: pl.DataFrame) -> dict[str, float]:
+def cost(t: pl.DataFrame) -> dict[str, float]:
+    """{"hours", "peak_gb"} of a resources table: its steps' wall time summed, their largest peak memory."""
     if "counted" in t.columns:
         t = t.filter(pl.col("counted").fill_null("yes") != "no")
     wall = t["wall_s"].cast(pl.Float64, strict=False).drop_nulls()
@@ -217,8 +205,8 @@ def _cost(t: pl.DataFrame) -> dict[str, float]:
             "peak_gb": float(cast(float, peak.max())) if len(peak) else math.nan}   # cast: a float column's max
 
 
-def _figures(src: Source, s: Settings, run: str, version: str) -> dict[str, dict]:
-    folder = s.run.runs / run / "umap" if src.kind == "runs" else src.folder / version / "umap"
+def umap_figures(s: Settings, folder: Path) -> dict[str, dict]:
+    """The UMAP images in folder (plots.umap_panels' names), one per [outputs] umap_colors column, by figure key."""
     out = {}
     for c in s.outputs.umap_colors:
         safe = "".join(ch if ch.isalnum() or ch in "_-." else "_" for ch in c.column)
@@ -232,10 +220,9 @@ def _figures(src: Source, s: Settings, run: str, version: str) -> dict[str, dict
 @dataclass
 class VersionData:
     name: str
-    kind: str = "template-mC"            # or a compared method's kind
     keys: dict = field(default_factory=dict)
-    levers: dict = field(default_factory=dict)
     settings: Settings | None = None
+    spec: Callable[[], Any] | None = None            # its headway spec (default: the method's, with its settings)
     values: dict = field(default_factory=dict)       # dataset -> metric -> {replicate: value}
     figures: dict = field(default_factory=dict)      # dataset -> figure -> image
     sweep_variant: bool = False
@@ -273,14 +260,11 @@ def gather(s: Settings, srcs: list[Source], log=print) -> tuple[dict[str, Versio
         t = pl.read_csv(src.folder / "benchmarks.tsv", separator="\t", infer_schema_length=0)
         t = t.filter(pl.col("target").is_not_null() & (pl.col("target") != "") & (pl.col("metric") != "(script)"))
         metric_rows.append(t.select("benchmark", "metric", "category", "target"))
-        cost = _resources(src, s)
+        costs = src.resources(s)
         for run in t["run"].unique(maintain_order=True).to_list():
-            vname, rep = _version_of(run, s, src)
+            vname, rep = src.version_of(run, s)
             if vname not in versions:
-                if src.kind != "collect":
-                    log(f"atlas: run {run} matches no version of these settings; left out")
-                    continue
-                found = _compared_method(vname, src, log)
+                found = src.unknown(vname, log)
                 if found is None:
                     continue
                 versions[vname] = found
@@ -292,10 +276,10 @@ def gather(s: Settings, srcs: list[Source], log=print) -> tuple[dict[str, Versio
                 sc = benchmark.metric_score(x, target) if math.isfinite(x) else None
                 vals.setdefault((group, metric), {})[rep] = sc
             for k in ("hours", "peak_gb"):
-                c = cost.get(run, {}).get(k, math.nan)
+                c = costs.get(run, {}).get(k, math.nan)
                 vals.setdefault(("scalability", k), {})[rep] = c if math.isfinite(c) else None
             if not SEED_COPY.match(run):
-                v.figures.setdefault(src.dataset, {}).update(_figures(src, s, run, vname))
+                v.figures.setdefault(src.dataset, {}).update(src.figures(s, run, vname))
     rows = (pl.concat(metric_rows) if metric_rows else
             pl.DataFrame(schema={"benchmark": pl.String, "metric": pl.String, "category": pl.String,
                                  "target": pl.String}))
@@ -306,21 +290,6 @@ def gather(s: Settings, srcs: list[Source], log=print) -> tuple[dict[str, Versio
     return {k: v for k, v in versions.items() if v.values}, rows.filter(
         pl.struct("benchmark", "metric").map_elements(lambda r: (r["benchmark"], r["metric"]) in used,
                                                       return_dtype=pl.Boolean))
-
-
-def _compared_method(name: str, src: Source, log) -> VersionData | None:
-    """A compared method's version: its kind and levers from its method folder (embedcompare's method.json)."""
-    folder = src.methods / name if src.methods else None
-    if folder is None or not (folder / "method.json").exists():
-        log(f"atlas: compared method {name}: no method folder with method.json (an embedcompare run's methods/); "
-            "left out, as it has no spec to build its version from")
-        return None
-    m = json.loads((folder / "method.json").read_text())
-    kind = m.get("method", "")
-    levers = dict(m.get("levers", {}))
-    keys = {"method": kind, **{k: v for k, v in m.get("levers_set", {}).items()
-                               if isinstance(v, (str, int, float, bool))}}
-    return VersionData(name, kind=kind, keys=keys, levers=levers)
 
 
 def _results_entry(v: VersionData, sm: SuiteMap) -> dict:
@@ -343,21 +312,13 @@ def _results_entry(v: VersionData, sm: SuiteMap) -> dict:
     return entry
 
 
-def _spec(v: VersionData):
-    """The version's headway spec: template-mC's with its settings, or a compared method's with its levers."""
-    if v.kind == "template-mC":
-        from template_mc.spec import graphspec
-        return graphspec.spec(v.settings)
-    module = importlib.import_module(f"embedcompare.methods.{v.kind}_graphspec")
-    return module.spec(v.levers)
-
-
-def build(s: Settings, compare: Sequence[Path] = (), out: Path | None = None, log=print) -> Path:
-    """The atlas and its page (module docstring); returns the atlas folder."""
+def build(s: Settings, more: Sequence[Source] = (), out: Path | None = None, log=print) -> Path:
+    """The atlas and its page (module docstring); more: other tools' sources of results, shown beside the sweep's.
+    Returns the atlas folder."""
     import headway
     from headway.atlas import Atlas
-    compare = remembered_comparisons(s, list(compare))
-    srcs = sources(s, compare)
+    from template_mc.spec import graphspec
+    srcs = [*sources(s), *more]
     assert srcs, f"atlas: no judged results under {s.run.runs} for {s.run.name} (run template-mc sweep first)"
     versions, metric_rows = gather(s, srcs, log)
     sm = suite(s, metric_rows, srcs)
@@ -369,7 +330,7 @@ def build(s: Settings, compare: Sequence[Path] = (), out: Path | None = None, lo
     for k, name in enumerate(order):
         v = versions[name]
         try:
-            spec = _spec(v)
+            spec = v.spec() if v.spec is not None else graphspec.spec(v.settings)
         except ImportError as e:
             log(f"atlas: {name}: its spec cannot be loaded ({e}); left out")
             continue
@@ -391,32 +352,12 @@ def build(s: Settings, compare: Sequence[Path] = (), out: Path | None = None, lo
                 at.relate("factorial", variants, rid="sweep_factorial", factors=swept,
                           label="the sweep as a factorial over its swept settings")
         at.set_view("sweep", {"kind": "graph", "query": f"relation:{r['id']}"})
-    compared = [n for n in versions if versions[n].kind != "template-mC" and n in names]
-    if compared:
-        at.relate("alternatives", compared, base=base, rid="methods", label="other methods compared with template-mC")
-        at.set_view("methods", {"kind": "stack", "path": [base, *compared], "baseline": base})
     headway.atlas_page(str(out), str(out / "atlas.html"))
     log(f"atlas: {len(names)} versions; page {out / 'atlas.html'}")
     return out
 
 
-def remembered_comparisons(s: Settings, given: list[Path]) -> list[Path]:
-    """The comparison folders to include: those given now and every one given before that still exists. They are kept
-    in <runs>/<name>__atlas_comparisons.json (beside the atlas, which is remade from scratch), so a later rebuild (after
-    another sweep, say) keeps a comparison made by the embedcompare harness elsewhere."""
-    record = s.run.runs / f"{s.run.name}__atlas_comparisons.json"
-    before = [Path(x) for x in json.loads(record.read_text())] if record.exists() else []
-    out = []
-    for d in [*before, *[Path(x).resolve() for x in given]]:
-        has_results = (d / "benchmarks.tsv").exists() or (d / "results" / "benchmarks.tsv").exists()
-        if has_results and d not in out:
-            out.append(d)
-    record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(json.dumps([str(d) for d in out], indent=1) + "\n")
-    return out
-
-
-def build_if_possible(s: Settings, compare: Sequence[Path] = (), log=print) -> Path | None:
+def build_if_possible(s: Settings, more: Sequence[Source] = (), log=print) -> Path | None:
     """build, when headway (and the method's spec) can be imported; otherwise a log line and nothing."""
     try:
         import headway  # noqa: F401
@@ -424,4 +365,4 @@ def build_if_possible(s: Settings, compare: Sequence[Path] = (), log=print) -> P
     except ImportError as e:
         log(f"atlas: not made ({e}); install headway to make it, then run template-mc atlas SETTINGS")
         return None
-    return build(s, compare, log=log)
+    return build(s, more, log=log)

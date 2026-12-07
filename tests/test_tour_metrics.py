@@ -63,7 +63,7 @@ def test_tour_of_a_metric(tour):
               say="Each judged cell's k = 5 nearest pool cells of its stratum (itself excluded), as rows of the "
                   "table. Pool cells are those that may be neighbours ([benchmark] pool, train and test by default); "
                   "judged cells are those that get a value ([benchmark] evaluate, test by default).")
-    tour.when(metrics._indicator, sets="listed", at="flow:observed", show=["related"],
+    tour.when(metrics._indicator, sets="observed", at="flow:observed", show=["related"],
               say="related marks, per judged cell, which of its neighbours are on its plate. observed is their share.")
     tour.when(metrics._related_pool_rows, returns=True, at="flow:expected", show=["returned"],
               say="expected needs, for each judged cell, how many other pool cells of its stratum share its plate "

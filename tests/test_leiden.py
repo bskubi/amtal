@@ -42,6 +42,13 @@ seeds = 2
     assert (out / "summary.png").exists() and (out / "umap" / "umap_k10_jaccard_modularity_r0.2.png").exists()
     graphs = pl.read_csv(out / "graphs.tsv", separator="\t")
     assert graphs.height == 2 and (graphs["edges"] > 0).all()
+    # another embedding of the same cells, given as a table in another row order: here the run's own axes again
+    from template_mc.io.cells import names
+    other = cells.select(names(s, cells), pl.col("^axis.*$").name.prefix("d")).sample(
+        fraction=1.0, shuffle=True, seed=1)
+    other.write_csv(tmp_path / "other.tsv", separator="\t")
+    out3 = leiden.run(s, tmp_path / "other.tsv", tmp_path / "leiden_other", log=lambda _: None)
+    assert pl.read_parquet(out3 / "labels.parquet").equals(labels)
     # without a [benchmark]: every cell not holdout is clustered
     import dataclasses
     plain = dataclasses.replace(s, benchmark=None, leiden=dataclasses.replace(s.leiden, weighting=("jaccard",),

@@ -69,15 +69,10 @@ def test_reads_types_lists_and_paths(settings) -> None:
     ('[run]\n', '[run]\nname = ".."\n', r"\[run\] name: '..' cannot name a folder"),
     ('[run]\n', '[sweep]\n[[sweep.slow.designs]]\nname = "plate/prep"\n[run]\n',
      r"\[\[sweep.slow.designs\]\] name: 'plate/prep' cannot name a folder"),
-    ('[run]\n', '[compare]\n[[compare.method]]\nname = ""\nembedding = "x.tsv"\n[run]\n',
-     r"\[\[compare.method\]\] name: '' cannot name a folder"),
     # a section, or a table inside one, given as a plain value
     ('[data]\n', 'sweep = 3\n[data]\n', r"\[sweep\]: a section \(a table of settings\), not 3"),
     ('[data]\n', 'benchmark = 3\n[data]\n', r"\[benchmark\]: a section"),
-    ('[data]\n', 'compare = 3\n[data]\n', r"\[compare\]: a section"),
     ('[run]\n', '[sweep]\nslow = 3\n[run]\n', r"\[sweep.slow\]: a table of settings, not 3"),
-    ('[run]\n', '[compare]\n[[compare.method]]\nname = "m"\nembedding = "x.tsv"\nseed = 3\n[run]\n',
-     r"seed: a file or a list of files, not 3"),
     ('[run]\n', '[benchmark]\ncategories = {labels = 3}\n[run]\n', r"\[benchmark\] categories labels: text"),
 ])
 def test_wrong_settings_stop(settings, old, new, message) -> None:
@@ -191,8 +186,7 @@ DESCRIBED = {("data", "cells"): "(required by every command but `tree`)",
 def test_readme_lists_every_setting() -> None:
     """README.md's settings tables have one row for every field of [data], [design], [method], [tree], [windows],
     [run] and [benchmark], with the dataclass's default (each table read up to the next heading, by its rows only);
-    the [leiden] defaults block equals the Leiden dataclass; the [sweep] and [compare] examples name every setting
-    of theirs."""
+    the [leiden] defaults block equals the Leiden dataclass; the [sweep] example names every setting of its own."""
     import dataclasses
     import re
     import tomllib
@@ -220,7 +214,3 @@ def test_readme_lists_every_setting() -> None:
         missing = [f.name for f in dataclasses.fields(cls) if f.name not in internal
                    and not re.search(rf"^{f.name} =|\b{f.name}\b", sweep, re.M)]
         assert not missing, f"README.md: the [sweep] example does not name {missing}"
-    compare = readme_part("## Comparing embedding methods", "^## Leiden")
-    missing = [f.name for cls in (S.Compare, S.CompareMethod) for f in dataclasses.fields(cls)
-               if f.name != "methods" and not re.search(rf"^{f.name} = ", compare, re.M)]
-    assert not missing, f"README.md: the [compare] example does not set {missing}"
