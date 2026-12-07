@@ -1,6 +1,10 @@
 """Tests of the method's two guarantees on which cells fit what (README, "Cross-fitting"): every cell is scored on
 the model of the fold it is not in, and only train cells enter any fitted quantity (region-set intercepts, the
-scale's means and sds, the correction, the principal components, k-means and the profiles)."""
+scale's means and sds, the correction, the principal components, k-means and the profiles).
+
+That clusters are named by their size among the train cells is checked by the headway graph (spec/graphspec.py,
+check_kmeans_names; run by tests/test_graphspec.py).
+"""
 import numpy as np
 import polars as pl
 import pytest
@@ -83,14 +87,3 @@ def test_only_train_cells_are_fitted_on() -> None:
     assert np.array_equal(x1[learns], x2[learns]) and not np.allclose(x1[~learns], x2[~learns])
     assert np.allclose(c1[learns], c2[learns], atol=1e-10)
     assert np.array_equal(g1[learns], g2[learns])
-
-
-def test_clusters_are_named_by_their_train_cells() -> None:
-    """c1 is the cluster with the most train cells, however many test cells the other cluster gets."""
-    rng = np.random.default_rng(3)
-    a = rng.normal(0, 0.1, (30, 2))                    # 20 train + 10 test cells
-    b = rng.normal(5, 0.1, (60, 2))                    # 10 train + 50 test cells: larger over all cells
-    coords = np.vstack([a, b])
-    learns = np.r_[np.ones(20, bool), np.zeros(10, bool), np.ones(10, bool), np.zeros(50, bool)]
-    groups = embedding.kmeans(coords, 2, 0, learns)
-    assert set(groups[:30]) == {"c1"} and set(groups[30:]) == {"c2"}

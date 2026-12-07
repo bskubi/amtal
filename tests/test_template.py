@@ -1,6 +1,11 @@
 """Tests of the template step (templates.py) on small random profiles: the fit's arithmetic written out on whole
-tables, the cell coefficients against the closed-form ridge solution, and which fold each model's per-bin values come
-from."""
+tables, the ridge solver, the cell level, and which fold each model's per-bin values come
+from.
+
+The equations themselves (the intercepts' estimating equations, the loadings, the ridge penalty and the closed-form
+coefficients) are checked once, by the headway graph's own checks: spec/graphspec.py, check_model and
+check_coefficients, which tests/test_graphspec.py runs.
+"""
 import numpy as np
 import pytest
 
@@ -65,28 +70,6 @@ def test_model_fit_is_the_same_on_any_number_of_workers(small, monkeypatch) -> N
     assert np.allclose(one["agreement_all"], cosine, atol=1e-3)
 
 
-def test_intercepts_are_the_penalized_maximum(small) -> None:
-    """Each fold's b solves its score equation with the prior: sum_g (n q - m) + (K_B / 4)(b - logit p0) = 0 per bin,
-    with q = sigma(b + d) at the fold's d."""
-    for f in (0, 1):
-        m, n = (x.astype(np.float64) for x in small["profiles"][f])
-        b = small["fit"][f"fold{f}_intercepts"]
-        d, _ = _intercepts_and_centred_residuals(small["profiles"][f], b, small["w"])
-        q = sigmoid(b[:, None] + d[None, :])
-        p0 = m.sum() / n.sum()
-        score = (n * q - m).sum(1) + T.BASELINE_PSEUDO / 4 * (b - logit(np.array([p0]))[0])
-        assert np.abs(score).max() < 1e-4
-
-
-def test_loadings_are_the_centred_residuals_times_the_kept_directions(small) -> None:
-    """L_f = Rc_f V_kept for each fold (step 6), on the fraction scale."""
-    res = small["fit"]
-    vk = _kept_directions(res)
-    for f in (0, 1):
-        _, rc = _intercepts_and_centred_residuals(small["profiles"][f], res[f"fold{f}_intercepts"], small["w"])
-        assert np.allclose(res[f"fold{f}_loadings"], rc @ vk, atol=1e-5)
-
-
 def test_a_folds_per_bin_values_use_only_that_folds_profiles(small) -> None:
     """Cross-fitting of the per-bin values: changing fold 0's profiles leaves fold 1's bin intercepts exactly as
     they were, and fold 1's loadings are still fold 1's own centred residuals (unchanged) times the kept directions:
@@ -116,20 +99,6 @@ def test_one_pseudogroup_stops_with_a_message() -> None:
         T.fit(profiles, np.ones(50), 0.0, 5)
 
 
-def test_coefficients_are_the_closed_form_ridge_solution() -> None:
-    """z = (L'WL + P)^-1 L'(m - n q), W = diag(n), q = sigma(b + c), and c solves sum_j n_j q_j = sum_j m_j."""
-    rng = np.random.default_rng(2)
-    bins, k = 60, 4
-    n = rng.integers(1, 4, bins).astype(np.float64)
-    m = rng.binomial(n.astype(int), 0.6).astype(np.float64)
-    b, L, penalty = rng.normal(0, 1, bins), rng.normal(0, 0.1, (bins, k)), rng.uniform(0.1, 2, k)
-    z, c = T.coefficients(m, n, b, L, penalty)
-    q = sigmoid(b + c)
-    assert abs((n * q).sum() - m.sum()) < 1e-8
-    closed = np.linalg.solve((L * n[:, None]).T @ L + np.diag(penalty), L.T @ (m - n * q))
-    assert np.allclose(z, closed, atol=1e-12)
-
-
 def test_ridge_solve_matches_stacked_least_squares() -> None:
     """The Cholesky solve gives the stacked least-squares answer (the solver before it), with every penalty positive
     and, through the fallback, with a zero penalty; a zero-call bin counts for nothing."""
@@ -145,12 +114,6 @@ def test_ridge_solve_matches_stacked_least_squares() -> None:
 
     for penalty in (rng.uniform(0.01, 2, k), np.r_[0.0, rng.uniform(0.01, 2, k - 1)]):
         assert np.allclose(T.ridge_solve(L, n, y, penalty), stacked(penalty), rtol=1e-9, atol=1e-12)
-
-
-def test_ridge_penalty_is_ridge_times_the_loadings_variance() -> None:
-    """P_k = ridge x s_k^2, s_k the sd of template k's loadings over all bins (computed in chunks)."""
-    L = np.random.default_rng(3).normal(0, [0.1, 0.5], (1000, 2)).astype(np.float32)
-    assert np.allclose(T.ridge_penalty(L, 2.0), 2.0 * L.astype(np.float64).var(0))
 
 
 def test_cell_level_finds_the_root_where_plain_newton_overshoots() -> None:
