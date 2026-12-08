@@ -4,8 +4,8 @@ import math
 import polars as pl
 import pytest
 
-from mtesc.judge import benchmark, report
-from mtesc.io.settings import load
+from amtal.judge import benchmark, report
+from amtal.io.settings import load
 from test_benchmark import benchmark_settings
 
 

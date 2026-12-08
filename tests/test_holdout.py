@@ -4,10 +4,10 @@ import json
 import polars as pl
 import pytest
 
-from mtesc.judge import benchmark
+from amtal.judge import benchmark
 
-from mtesc.judge import holdout
-from mtesc.io.settings import load
+from amtal.judge import holdout
+from amtal.io.settings import load
 from test_benchmark import benchmark_settings
 
 

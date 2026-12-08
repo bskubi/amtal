@@ -1,8 +1,8 @@
 # Cell types' marker genes as gene bodies labelled by cell type, for [benchmark] deviations (every setting:
-# src/mtesc/regions/markers.py). Run with
-#   mtesc-regions markers markers.toml
+# src/amtal/regions/markers.py). Run with
+#   amtal-regions markers markers.toml
 # then list out/regions.bed in the run's [benchmark] deviations.
-reference = "genome.fa.gz"                      # the same reference as the mtesc run
+reference = "genome.fa.gz"                      # the same reference as the amtal run
 annotation = "gencode.vM33.basic.annotation.gtf.gz"
 out = "markers/celltypes"
 

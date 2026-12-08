@@ -6,8 +6,8 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.io import bed
-from mtesc.io.reference import read_intervals
+from amtal.io import bed
+from amtal.io.reference import read_intervals
 
 SPEC = """browser position chr1:1-1000
 track name=test description="a test" visibility=2
@@ -73,9 +73,9 @@ def test_write_and_provenance_chain(tmp_path) -> None:
     b = bed.read(tmp_path / "three.bed")
     assert b.intervals.rows() == runs.rows()
     made = [c for c in b.comments if "made by:" in c]
-    assert made == ["made by: step three (mTESC 0.1.0)",
-                    "input bed > made by: step two (mTESC 0.1.0)",
-                    "input bed > input bed > made by: step one (mTESC 0.1.0)"]
+    assert made == ["made by: step three (AMTAL 0.1.0)",
+                    "input bed > made by: step two (AMTAL 0.1.0)",
+                    "input bed > input bed > made by: step one (AMTAL 0.1.0)"]
     assert any(c.startswith("input bed > input bed > input reference: ") and "(sha1 " in c for c in b.comments)
     assert "input bed > input bed > labels: genes" in b.comments
     assert all(line.startswith("# ") for line in (tmp_path / "three.bed").read_text().splitlines()[:len(b.comments)])
@@ -158,7 +158,7 @@ def test_write_selects_columns_by_name(tmp_path) -> None:
 def test_browser_short_strips_prefixes_where_labels_begin() -> None:
     """A partition's prefix "<name>:" is removed at the start of a label and after a space or "(", not inside a
     word."""
-    from mtesc.io.browser import short
+    from amtal.io.browser import short
     assert short("e:a & ccre:dELS", ["e", "ccre"]) == "a&dELS"
     assert short("other (e:a, e:b)", ["e"]) == "other(a,b)"
     assert short("blocks:chr1:0Mb", ["blocks"]) == "chr1:0Mb"

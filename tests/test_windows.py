@@ -8,13 +8,13 @@ import polars as pl
 import pytest
 
 import fake
-from mtesc.calls import amethyst
-from mtesc.calls import cache
-from mtesc import pipeline, stages
-from mtesc.method import windows
-from mtesc.io import cells as C
-from mtesc.io.reference import labels_of_cgs, read_intervals
-from mtesc.io.settings import Settings, load
+from amtal.calls import amethyst
+from amtal.calls import cache
+from amtal import pipeline, stages
+from amtal.method import windows
+from amtal.io import cells as C
+from amtal.io.reference import labels_of_cgs, read_intervals
+from amtal.io.settings import Settings, load
 
 
 def test_breaks_by_hand() -> None:

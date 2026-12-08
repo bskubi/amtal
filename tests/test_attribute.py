@@ -5,10 +5,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.judge import attribute
+from amtal.judge import attribute
 
-from mtesc import pipeline
-from mtesc.io.settings import load
+from amtal import pipeline
+from amtal.io.settings import load
 from test_benchmark import benchmark_settings
 import fake
 
@@ -41,7 +41,7 @@ def test_attribution_is_exact_and_finds_the_informative_regions(tmp_path) -> Non
     assert np.allclose(shares.sum(1), 1, atol=1e-4)
     # sensitivity (neighbour metrics, region relation): the regions that tell cells apart recover the neighbours;
     # the flat ones place cells no better than random. The gzipped file's metrics exist under its name "informative"
-    from mtesc.judge import benchmark
+    from amtal.judge import benchmark
     good, flat = region_beds(tmp_path)
     s.path.write_text(s.path.read_text() + f'regions_should = ["{good.name}"]\nregions_shouldnt = ["{flat.name}"]\n')
     t = benchmark.judge(load(s.path), log=lambda _: None)

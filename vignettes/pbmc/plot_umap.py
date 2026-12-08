@@ -49,7 +49,7 @@ def main() -> None:
     fig.tight_layout()
     fig.savefig(out / "umap_by_type.png", dpi=150)
     (out / "umap_by_type_caption.txt").write_text(
-        f"UMAP of the mTESC embedding of {len(t):,} human PBMCs (GEO GSE303678), {len(axes)} embedding axes. "
+        f"UMAP of the AMTAL embedding of {len(t):,} human PBMCs (GEO GSE303678), {len(axes)} embedding axes. "
         "Each panel shows one cell type, as labelled by the dataset's authors, in blue over all cells in grey. "
         "Layout: umap-learn, 30 neighbours, min_dist 0.3, seed 0.\n")
     print(f"wrote {out / 'umap_by_type.png'}")

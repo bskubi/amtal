@@ -4,10 +4,10 @@ import polars as pl
 import pytest
 
 import fake
-from mtesc.judge import benchmark
-from mtesc.io.partition import first_half
-from mtesc.io.reference import load_cgs
-from mtesc.io.settings import Settings, load
+from amtal.judge import benchmark
+from amtal.io.partition import first_half
+from amtal.io.reference import load_cgs
+from amtal.io.settings import Settings, load
 
 CUSTOM = '''import json, sys
 context = json.loads(open(sys.argv[1]).read())
@@ -22,7 +22,7 @@ def benchmark_settings(tmp_path, extra: str = "", blocks: bool = False) -> Setti
     and a script that fails; with blocks, a partition of 100 kb blocks (blocks.bed)."""
     path = fake.make(tmp_path, n_cells=192)
     if blocks:
-        from mtesc.io.partition import build
+        from amtal.io.partition import build
         rows = build("blocks", tmp_path / "cpgs.npz", list(fake.CHROMS), tmp_path / "chrom.sizes", block_bp=100_000)
         (tmp_path / "blocks.bed").write_text("".join(f"{c}\t{s}\t{e}\t{h}\n" for c, s, e, h in rows))
     cells = pl.read_csv(tmp_path / "cells_mt.tsv", separator="\t")
@@ -79,9 +79,9 @@ def test_benchmark_runs(tmp_path) -> None:
 
 
 def test_plain_run_is_judged_in_full(tmp_path) -> None:
-    """mtesc run with a [benchmark]: every metric, partition twins included (made by the run itself); the twins
+    """amtal run with a [benchmark]: every metric, partition twins included (made by the run itself); the twins
     are plain runs, not judged themselves; a run on one half has no twins of its own."""
-    from mtesc import pipeline
+    from amtal import pipeline
     s = benchmark_settings(tmp_path, 'seed_floor = false\npartitions = ["halves.bed", "blocks.bed"]',
                            blocks=True)
     benchmark.run_and_judge(pipeline.Context(s, log=lambda _: None))
@@ -116,9 +116,9 @@ def test_chromosome_names(tmp_path) -> None:
 
 
 def test_partition_builders(tmp_path) -> None:
-    """mtesc-regions partition: whole chromosomes ranked by size, CGs (a FASTA) or gene coverage (a GTF), or as
+    """amtal-regions partition: whole chromosomes ranked by size, CGs (a FASTA) or gene coverage (a GTF), or as
     a table assigns them; or alternating blocks. A partition file is checked when read."""
-    from mtesc.io import partition
+    from amtal.io import partition
     names = ["chr1", "chr2", "chr3", "chr4"]
     sizes = tmp_path / "sizes"
     sizes.write_text("chr1\t100\nchr2\t400\nchr3\t300\nchr4\t200\n")                 # ranks 4, 1, 2, 3
@@ -165,7 +165,7 @@ def test_run_on_one_half(tmp_path) -> None:
     everything and with the other half, and its keys name the partition and half. The two halves' region counts add
     up to a run's on everything, as the partition covers every chromosome."""
     import dataclasses
-    from mtesc import pipeline, stages
+    from amtal import pipeline, stages
     path = fake.make(tmp_path, n_cells=96)
     s = load(path)
     ctx = pipeline.Context(s, log=lambda _: None)
@@ -191,7 +191,7 @@ def test_run_on_one_half(tmp_path) -> None:
 
 def test_the_split_column_is_named_by_the_settings(tmp_path) -> None:
     """[design] split names the split column: judging, split cells and plots use it, not a column called split."""
-    from mtesc import pipeline
+    from amtal import pipeline
     s = benchmark_settings(tmp_path, 'seed_floor = false\nsplit_cells = ["window"]\nsplit_cells_n = 20')
     cells = pl.read_csv(tmp_path / "cells_mt.tsv", separator="\t")
     cells.rename({"split": "role"}).write_csv(tmp_path / "cells_mt.tsv", separator="\t")
@@ -225,7 +225,7 @@ def test_the_split_column_is_named_by_the_settings(tmp_path) -> None:
 
 def test_by_splits_the_builtin_metrics(tmp_path) -> None:
     """[benchmark] by: every built-in metric on the cells table also per value of the column (here Prep)."""
-    from mtesc import pipeline
+    from amtal import pipeline
     s = benchmark_settings(tmp_path, 'seed_floor = false\nby = ["Prep"]')
     benchmark.run_and_judge(pipeline.Context(s, log=lambda _: None))
     t = pl.read_csv(tmp_path / "runs" / "default" / "benchmarks" / "benchmarks.tsv", separator="\t")

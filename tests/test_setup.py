@@ -1,4 +1,4 @@
-"""Tests of what makes a first run easier to set up: mtesc check (check.py), [benchmark] roles inferred from the
+"""Tests of what makes a first run easier to set up: amtal check (check.py), [benchmark] roles inferred from the
 cells table (settings.infer_roles), genome halves made from the reference (benchmark.genome_halves_file), and default
 genome-block region sets when neither a tree nor [data] region_sets is given (pipeline.blocks_table)."""
 import numpy as np
@@ -6,10 +6,10 @@ import polars as pl
 import pytest
 
 import fake
-from mtesc.judge import benchmark
-from mtesc.setup import check
-from mtesc import pipeline
-from mtesc.io.settings import load
+from amtal.judge import benchmark
+from amtal.setup import check
+from amtal import pipeline
+from amtal.io.settings import load
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +66,7 @@ def test_check_finds_the_position_base(atlas) -> None:
                 rows = d[()]
                 rows["pos"] = rows["pos"] + 1 - (rows["pos"] % 2 == 1)           # every row on the C, then + 1
                 d[...] = rows
-    path = folder / "mtesc.toml"
+    path = folder / "amtal.toml"
     path.write_text(path.read_text().replace("pseudogroups = 12", "pseudogroups = 5000")
                     + '\n[benchmark]\nunit = "embryo"\n')
     fails = [t for lv, t in _check(path).lines if lv == "FAIL"]
@@ -126,7 +126,7 @@ def test_init_makes_a_project_that_passes_check(atlas, tmp_path) -> None:
     """From a metadata table with barcodes only (no dataset, split or fold), init finds every cell's calls table
     (amethyst's /CG/<barcode>/1), makes split and fold with wells whole, and writes settings that check passes."""
     import argparse
-    from mtesc.setup import init
+    from amtal.setup import init
     folder = atlas.parent
     t = pl.read_csv(folder / "cells_mt.tsv", separator="\t", infer_schema=False)
     t = (t.with_columns(barcode=pl.col("dataset").str.split("/").list.get(2))

@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from mtesc.io.reference import read_intervals
-from mtesc.io.settings import Source, Tree
-from mtesc.method import tree
+from amtal.io.reference import read_intervals
+from amtal.io.settings import Source, Tree
+from amtal.method import tree
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

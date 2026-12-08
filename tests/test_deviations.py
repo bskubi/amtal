@@ -6,15 +6,15 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.judge import benchmark
+from amtal.judge import benchmark
 
-from mtesc.judge import deviations
+from amtal.judge import deviations
 
-from mtesc.judge import declare, metrics, report
+from amtal.judge import declare, metrics, report
 
-from mtesc import pipeline
-from mtesc.run_reader import ModelBins
-from mtesc.io.settings import load
+from amtal import pipeline
+from amtal.run_reader import ModelBins
+from amtal.io.settings import load
 from test_benchmark import benchmark_settings
 import fake
 

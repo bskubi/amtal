@@ -12,10 +12,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.io import bed
+from amtal.io import bed
 
-from mtesc.judge import deviations
-from mtesc.regions import markers
+from amtal.judge import deviations
+from amtal.regions import markers
 from test_regions_genes import write_gtf
 
 # a Seurat FindAllMarkers table: T1's markers gA and gB; gC fails the fold change, gE the p value; gD is not kept
@@ -129,5 +129,5 @@ def test_outputs_and_provenance(folder) -> None:
     assert {p.name for p in out.iterdir()} == {"regions.bed", "markers.tsv", "unmatched.tsv", "labels.tsv",
                                                "summary.txt", "settings.toml"}
     comments = bed.read(out / "regions.bed").comments
-    assert any("mtesc-regions markers" in x for x in comments)
+    assert any("amtal-regions markers" in x for x in comments)
     assert "selected: 7 markers in 2 sets" in (out / "summary.txt").read_text()

@@ -1,4 +1,4 @@
-"""mTESC's tests, on the fake atlas (fake.py) and on small planted examples.
+"""AMTAL's tests, on the fake atlas (fake.py) and on small planted examples.
 
     .venv/bin/python -m pytest tests
 """
@@ -12,11 +12,11 @@ import pybigtools
 import pytest
 
 import fake
-from mtesc.io import bed
-from mtesc import pipeline, run_folder, stages
-from mtesc.io.reference import read_intervals
-from mtesc.method import tree as T
-from mtesc.io.settings import Source, Tree, load
+from amtal.io import bed
+from amtal import pipeline, run_folder, stages
+from amtal.io.reference import read_intervals
+from amtal.method import tree as T
+from amtal.io.settings import Source, Tree, load
 
 HERE = Path(__file__).resolve().parent
 
@@ -71,7 +71,7 @@ def test_lineages_separate(atlas) -> None:
 def test_changed_setting_reuses_earlier_stages(atlas) -> None:
     """A new agreement cutoff redoes the model and what follows, and reuses every stage before it."""
     folder, _, first = atlas
-    _, second = run(folder / "mtesc.toml", method={"agreement_min": 0.5}, run={"name": "strict"})
+    _, second = run(folder / "amtal.toml", method={"agreement_min": 0.5}, run={"name": "strict"})
     a, b = first["nodes"], second["nodes"]
     for name in ("calls", "region_counts", "region_embedding", "pseudogroups", "profiles"):
         assert a[name].key == b[name].key and any(f"{name}: done before" in x for x in second["logs"])
@@ -83,14 +83,14 @@ def test_coarser_bins(atlas) -> None:
     """bin_bp 400 pools the windows into fewer, larger bins than bin_bp 200, with the same calls per cell and the same
     reference CGs in all; a run with bin_bp 400 finishes."""
     folder, ctx, info = atlas
-    from mtesc.calls.cache import Calls
+    from amtal.calls.cache import Calls
     calls_folder = ctx.store.folder(info["nodes"]["calls"].key)
     fine, coarse = Calls(calls_folder, None, 200), Calls(calls_folder, None, 400)
     assert coarse.w.sum() == fine.w.sum() and len(coarse.w) < len(fine.w)
     for i in (0, 7, 100):
         (_, m1, n1), (idx, m2, n2) = fine.row(i), coarse.row(i)
         assert n1.sum() == n2.sum() and m1.sum() == m2.sum() and np.all(np.diff(idx) > 0)
-    run(folder / "mtesc.toml", method={"bin_bp": 400}, run={"name": "bins400"})
+    run(folder / "amtal.toml", method={"bin_bp": 400}, run={"name": "bins400"})
     assert (folder / "runs" / "bins400" / "cells.tsv").exists()
 
 
@@ -207,7 +207,7 @@ file = "blocks.bed"
     assert (cg.filter(pl.col("leaf") >= 0)["lineage"] >= 0).all()          # only labelled CGs in region sets
     sets = bed.read(tf / "region_sets.bed")
     assert sets.intervals.filter(pl.col("start") < pl.col("end").shift(1).over("chrom")).height == 0
-    assert sets.comments[0].startswith("made by: mTESC, stage tree")
+    assert sets.comments[0].startswith("made by: AMTAL, stage tree")
     assert f"stage key: {info['nodes']['tree'].key}" in sets.comments
     assert "input source lineage > made by: hand" in sets.comments
     assert (tmp_path / "runs" / "default" / "cells.tsv").exists()
@@ -234,7 +234,7 @@ file = "blocks.bed"
 
 
 def test_tree_command_alone(tmp_path) -> None:
-    """mtesc tree builds the same tree stage as a run, without a cells table; the run then reuses it."""
+    """amtal tree builds the same tree stage as a run, without a cells table; the run then reuses it."""
     settings = fake.make(tmp_path)
     (tmp_path / "blocks.bed").write_text("".join(f"{c}\t{a}\t{a + 50_000}\tb{(a // 50_000) % 3}\n"
                                                  for c in fake.CHROMS for a in range(0, fake.LENGTH, 50_000)))
@@ -332,7 +332,7 @@ def test_result_column_names_are_refused(tmp_path) -> None:
 
 def test_rows_without_reads_are_not_calls() -> None:
     """amethyst.binary: a CG whose rows have no reads (c = t = 0) gives no call; others agree or are dropped."""
-    from mtesc.calls.amethyst import binary
+    from amtal.calls.amethyst import binary
     cg, m = binary(np.array([3, 3, 5, 7, 7]), np.array([0, 0, 2, 1, 0]), np.array([0, 0, 2, 1, 1]))
     assert cg.tolist() == [5] and m.tolist() == [1]
 
@@ -340,7 +340,7 @@ def test_rows_without_reads_are_not_calls() -> None:
 def test_store_clean(tmp_path) -> None:
     """clean removes stage folders not kept and every unfinished .part folder (even of a kept key), and leaves other
     files alone."""
-    from mtesc.io.store import Store
+    from amtal.io.store import Store
     for name in ("calls/calls-a", "calls/calls-a.part", "calls/calls-b", "calls/calls-c.part"):
         (tmp_path / name).mkdir(parents=True)
     (tmp_path / "calls" / "notes.txt").write_text("x")
@@ -349,12 +349,12 @@ def test_store_clean(tmp_path) -> None:
 
 
 def _read_shared(i: int) -> float:
-    from mtesc.util.workers import STATE
+    from amtal.util.workers import STATE
     return float(STATE["table"][i].sum())
 
 
 def _write_shared(i: int) -> None:
-    from mtesc.util.workers import STATE
+    from amtal.util.workers import STATE
     STATE["out"][i] = i + 1
 
 
@@ -362,7 +362,7 @@ def test_workers_share_files(tmp_path) -> None:
     """Workers (started from a forkserver) open memory-mapped arrays by path, transposed views included, and write
     into Writable files; one worker runs the same tasks in this process."""
     import os
-    from mtesc.util.workers import THREAD_VARIABLES, OnDisk, Workers, Writable, _whole_file
+    from amtal.util.workers import THREAD_VARIABLES, OnDisk, Workers, Writable, _whole_file
     unset = [v for v in THREAD_VARIABLES if v not in os.environ]
     np.save(tmp_path / "t.npy", np.arange(12, dtype=np.float64).reshape(3, 4))
     table = np.load(tmp_path / "t.npy", mmap_mode="r").T                  # 4 x 3, a view of the file
@@ -382,8 +382,8 @@ def test_workers_share_files(tmp_path) -> None:
 def test_h5_chunks_keep_every_worker_busy() -> None:
     """A chunk of an h5 pass holds JOBS_PER_WORKER jobs per worker even when all its cells come from one h5 file
     (the usual layout: one file's cells listed together)."""
-    from mtesc.calls import amethyst
-    from mtesc.util.workers import Workers
+    from amtal.calls import amethyst
+    from amtal.util.workers import Workers
 
     class Recorder(Workers):                          # a stand-in pool: records the jobs, runs nothing
         jobs: list = []
@@ -408,8 +408,8 @@ def test_results_are_the_same_on_any_number_of_workers(tmp_path, monkeypatch) ->
     """A run on 1 worker and on 3 workers gives identical stage outputs: the breaks' pooled levels and breaks, the
     calls cache, the region counts, the profiles and the coefficients. Small jobs (4 cells) and chunks (8 cells) make
     each h5 pass many chunks of many jobs."""
-    from mtesc.calls import amethyst
-    from mtesc.calls import cache
+    from amtal.calls import amethyst
+    from amtal.calls import cache
     monkeypatch.setattr(amethyst, "JOB_CELLS", 4)
     monkeypatch.setattr(amethyst, "JOBS_PER_WORKER", 1)
     monkeypatch.setattr(cache, "CHUNK", 8)
@@ -435,7 +435,7 @@ def test_results_are_the_same_on_any_number_of_workers(tmp_path, monkeypatch) ->
 
 def test_wrong_reference_stops_after_the_first_chunk(tmp_path, monkeypatch) -> None:
     """The reference check runs on the first chunk of cells, before the rest of the h5 files are read."""
-    from mtesc.calls import cache
+    from amtal.calls import cache
     settings = fake.make(tmp_path, n_cells=48)
     z = np.load(tmp_path / "cpgs.npz")
     np.savez(tmp_path / "cpgs.npz", **{c: z[c] + 5 for c in z.files})
@@ -454,8 +454,8 @@ def test_wrong_reference_stops_after_the_first_chunk(tmp_path, monkeypatch) -> N
 def test_windows_with_many_cgs_widen_the_counts(tmp_path) -> None:
     """[windows] bp large enough for a window to hold more than 255 reference CGs: the cache stores m and n as uint16
     (no overflow), and every cell keeps all its calls."""
-    from mtesc.calls import cache
-    from mtesc.method import windows as W
+    from amtal.calls import cache
+    from amtal.method import windows as W
     s = load(fake.make(tmp_path, n_cells=48))
     ctx = pipeline.Context(s, log=lambda _: None)
     assert cache.count_dtype(np.array([3, 255])) == np.uint8 and cache.count_dtype(np.array([256])) == np.uint16
@@ -498,7 +498,7 @@ def test_profiles_are_sums_of_the_cells_calls(atlas, tmp_path, monkeypatch) -> N
             assert n.sum() > 0
             assert np.array_equal(np.load(pb / f"fold{f}_m.npy")[k], m)
             assert np.array_equal(np.load(pb / f"fold{f}_n.npy")[k], n)
-    from mtesc.method import profiles
+    from amtal.method import profiles
     monkeypatch.setattr(profiles, "count_type", lambda *_: np.uint32)
     st = stages.STAGES["profiles"]
     st.fn(ctx, stages.settings_of(st, ctx.s), tmp_path, **{r: stages.STAGES[r].makes.open(ctx.store.folder(k))

@@ -10,12 +10,12 @@ import polars as pl
 import pytest
 
 import fake
-from mtesc.method import embedding
-from mtesc import run_reader
-from mtesc import pipeline
-from mtesc.method import templates
-from mtesc.io.cells import LEARNS
-from mtesc.io.settings import Design, load
+from amtal.method import embedding
+from amtal import run_reader
+from amtal import pipeline
+from amtal.method import templates
+from amtal.io.cells import LEARNS
+from amtal.io.settings import Design, load
 
 
 @pytest.fixture(scope="module")

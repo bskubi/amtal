@@ -3,7 +3,7 @@
     python prepare.py --h5 GSE303678_pbmc.h5 --genome hg38.fa.gz --ccres GRCh38-cCREs.V4.bed --out DIR
 
 Writes into DIR:
-  hg38_cgs.npz       the CG positions of chr1-chr22 (the reference for mTESC)
+  hg38_cgs.npz       the CG positions of chr1-chr22 (the reference for AMTAL)
   ccre_types.bed     ENCODE cCREs labelled by their type (PLS, pELS, dELS, CA-H3K4me3, CA-CTCF, CA-TF, CA, TF)
   blocks.bed         the genome in 10 Mb blocks, each its own label
   cells.tsv          one row per cell: h5 file, dataset, cell type, split and fold
@@ -20,7 +20,7 @@ import h5py
 import numpy as np
 import polars as pl
 
-from mtesc.io.reference import fasta_cgs
+from amtal.io.reference import fasta_cgs
 
 HERE = Path(__file__).resolve().parent
 BLOCK_BP = 10_000_000

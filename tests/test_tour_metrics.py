@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.judge import declare, metrics, report
+from amtal.judge import declare, metrics, report
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

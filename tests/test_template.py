@@ -9,8 +9,8 @@ check_coefficients, which tests/test_graphspec.py runs.
 import numpy as np
 import pytest
 
-from mtesc.method import templates as T
-from mtesc.util.numerics import logit, sigmoid
+from amtal.method import templates as T
+from amtal.util.numerics import logit, sigmoid
 
 
 def _profiles(rng, bins: int, groups: int) -> list:
@@ -120,7 +120,7 @@ def test_cell_level_finds_the_root_where_plain_newton_overshoots() -> None:
     """A sparse cell far from the intercepts: plain Newton from 0 overshot into a flat region and ended at the wrong
     bound; the safeguarded solve finds the root (checked against brentq), and the region-set version agrees."""
     from scipy.optimize import brentq
-    from mtesc.method.embedding import cell_intercepts
+    from amtal.method.embedding import cell_intercepts
     b = np.linspace(-4.8, -1.2, 16)
     n = np.r_[np.full(9, 2.0), np.ones(7)]
     m = np.r_[np.ones(13), np.zeros(3)]

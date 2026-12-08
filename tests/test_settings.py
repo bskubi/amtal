@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 import fake
-from mtesc.regions import filter as region_filter
-from mtesc.io.settings import load
+from amtal.regions import filter as region_filter
+from amtal.io.settings import load
 
 TREE = """
 [tree]
@@ -87,7 +87,7 @@ def test_wrong_settings_stop(settings, old, new, message) -> None:
     ("drop_unlabeled = true", "strict = true", r"\[tree.sources.blocks\] strict: now named drop_unlabeled"),
     ('file = "blocks.bed"', 'fil = "blocks.bed"', r"\[tree.sources.blocks\]: unknown settings \['fil'\]"),
     ('file = "blocks.bed"', 'partitions = [{file = "blocks.bed", name = "b"}]',
-     r'a source now reads one labelled BED file .* mtesc-regions combine .*write file = "blocks.bed"'),
+     r'a source now reads one labelled BED file .* amtal-regions combine .*write file = "blocks.bed"'),
     ('order = ["blocks"]', 'order = ["block"]', r"no source \['block'\]"),
 ])
 def test_tree_settings_are_checked(settings, old, new, message) -> None:
@@ -190,7 +190,7 @@ def test_readme_lists_every_setting() -> None:
     import dataclasses
     import re
     import tomllib
-    from mtesc.io import settings as S
+    from amtal.io import settings as S
     for name, cls, internal in (("data", S.Data, ()), ("design", S.Design, ()), ("method", S.Method, ()),
                                 ("tree", S.Tree, ("sources",)), ("windows", S.Windows, ()), ("run", S.Run, ()),
                                 ("benchmark", S.Benchmark, ("metrics", "inferred"))):

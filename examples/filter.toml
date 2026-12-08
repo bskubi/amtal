@@ -1,5 +1,5 @@
-# Only some gene programs of a relabelled genes.bed (every setting: src/mtesc/regions/filter.py). Run with
-#   mtesc-regions filter filter.toml
+# Only some gene programs of a relabelled genes.bed (every setting: src/amtal/regions/filter.py). Run with
+#   amtal-regions filter filter.toml
 bed = "programs/tss_exon_intron/regions.bed"
 out = "programs/tss_exon_intron_immune"
 action = "keep"                      # or "exclude"

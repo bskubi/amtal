@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mTESC"
+name = "AMTAL"
 version = "0.1.0"
-description = "mTESC (Methylation Template Embedding for Single Cells): single-cell CG methylation embedded on templates learned from pseudogroups of cells"
+description = "AMTAL (Annotation-guided Methylation Template Axes for Left-out cells): single-cell CG methylation embedded on templates learned from pseudogroups of cells"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"   # pybigtools (PyO3) has no build for 3.14+ yet
 dependencies = [
@@ -26,8 +26,8 @@ test = ["pytest>=8", "coverage>=7"]
 dev = ["pyright[nodejs]>=1.1.400"]          # type checking, as Pylance does it (brings its own Node.js)
 
 [project.scripts]
-mtesc = "mtesc.cli:main"
-mtesc-regions = "mtesc.regions.cli:main"
+amtal = "amtal.cli:main"
+amtal-regions = "amtal.regions.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

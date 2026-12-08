@@ -9,12 +9,12 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc import pipeline
+from amtal import pipeline
 
-from mtesc.util import resources
-from mtesc.util.resources import Monitor
-from mtesc.io.settings import load
-from mtesc.util.workers import Workers
+from amtal.util import resources
+from amtal.util.resources import Monitor
+from amtal.io.settings import load
+from amtal.util.workers import Workers
 import fake
 
 # Memory is held for HOLD_S seconds in the tests below: longer than any gap between two samples (at most the
@@ -52,7 +52,7 @@ def _spin_and_hold(seconds: float) -> tuple[int, float]:
 
 
 def test_monitor_counts_a_worker_pool() -> None:
-    """A Monitor around in-process work with a worker pool (mTESC's stages): the workers' CPU time and memory are
+    """A Monitor around in-process work with a worker pool (AMTAL's stages): the workers' CPU time and memory are
     counted. Each of 3 tasks spins for 1 s of CPU while holding 0.2 GB. The pool is started and shut down inside the
     block, so the workers exit before the last sample: their CPU time is counted through the forkserver, which waits
     for them (resources.py, CPU time)."""

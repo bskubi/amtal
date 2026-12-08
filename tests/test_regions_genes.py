@@ -20,9 +20,9 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.io import bed
-from mtesc.io.reference import labels_of_cgs, read_intervals
-from mtesc.regions import annotation, genes, relabel
+from amtal.io import bed
+from amtal.io.reference import labels_of_cgs, read_intervals
+from amtal.regions import annotation, genes, relabel
 
 GENES = [  # gene, strand, set, biotype, {transcript: (exons, tags)}
     ("gA", "+", "S1", "protein_coding", {"tA1": ([(1000, 1500), (3000, 3500)], ["Ensembl_canonical"])}),
@@ -184,8 +184,8 @@ def test_gene_sets_are_a_relabelling(folder) -> None:
     assert got[cgs["pos"].to_list().index(1200)] == "S1" and got[cgs["pos"].to_list().index(12700)] is None
     # the relabelled file carries both steps' provenance
     comments = bed.read(folder / "sets" / "regions.bed").comments
-    assert comments[0].startswith("made by: mtesc-regions relabel")
-    assert "input bed > made by: mtesc-regions genes (mTESC 0.1.0)" in comments
+    assert comments[0].startswith("made by: amtal-regions relabel")
+    assert "input bed > made by: amtal-regions genes (AMTAL 0.1.0)" in comments
     assert "input bed > setting features.use: ['tss', 'exon', 'intron']" in comments
     assert any(c.startswith("input mapping: ") for c in comments)
 
@@ -197,7 +197,7 @@ def test_reports(folder) -> None:
     assert ga["cgs"] == 4 + 8 + 10 and ga["cgs_tss"] == 4      # TSS 800-1100; exons; intron less gC's 5
     # 12700-12900: exons of gE and gH (12500 and 12600 are linked by gH's TSS)
     assert table.filter(pl.col("label") == "gE")["contested"].item() == 3
-    assert "next: group genes with mtesc-regions relabel" in (folder / "out" / "summary.txt").read_text()
+    assert "next: group genes with amtal-regions relabel" in (folder / "out" / "summary.txt").read_text()
 
 
 # ---- small annotations of their own ---------------------------------------------------------------------------------

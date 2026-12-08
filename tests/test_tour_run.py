@@ -7,8 +7,8 @@ import dataclasses
 import pytest
 
 import fake
-from mtesc import pipeline, run_folder
-from mtesc.io.settings import load
+from amtal import pipeline, run_folder
+from amtal.io.settings import load
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart
@@ -31,7 +31,7 @@ def test_tour_of_a_run(tour, tmp_path):
     stricter = dataclasses.replace(settings, method=dataclasses.replace(settings.method, agreement_min=0.5),
                                    run=dataclasses.replace(settings.run, name="strict"))
 
-    tour.intro("mtesc run SETTINGS goes through the method's stages in order: breaks, calls, region_counts, "
+    tour.intro("amtal run SETTINGS goes through the method's stages in order: breaks, calls, region_counts, "
                "region_embedding, pseudogroups, profiles, model, coefficients, embedding, clusters (ARCHITECTURE.md "
                "lists what each makes). Every stage's output is kept in the checkpoint store, a folder per stage "
                "named by its key, so a later run with other settings reuses every stage they do not reach. Here a "

@@ -1,11 +1,11 @@
-"""A tour of the cluster builder (regions/cluster.py, mtesc-regions cluster): peak files turned into a labelled
+"""A tour of the cluster builder (regions/cluster.py, amtal-regions cluster): peak files turned into a labelled
 BED file for the feature tree by clustering the genome's tiles on which peak sets they overlap. Start it with
 TestLens's "Start tour"; under plain pytest it checks that every step still happens (it is skipped if the
 testlens_tour package is not installed)."""
 import numpy as np
 import pytest
 
-from mtesc.regions import cluster
+from amtal.regions import cluster
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

@@ -3,10 +3,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.judge import benchmark
-from mtesc.judge import declare, metrics, report
-from mtesc.judge import metrics as M
-from mtesc.io.settings import load
+from amtal.judge import benchmark
+from amtal.judge import declare, metrics, report
+from amtal.judge import metrics as M
+from amtal.io.settings import load
 import fake
 
 
@@ -163,7 +163,7 @@ category = "technical"
     assert s.benchmark is not None, "the settings have a [benchmark]"
     assert s.benchmark.metrics[0]["name"] == "my mixing" and s.benchmark.metrics[0]["within"] == ["plate"]
     path.write_text(path.read_text().replace('category = "technical"\n', ""))
-    # declared metrics are read when a benchmark starts (benchmark.declared; also mtesc check), not on loading
+    # declared metrics are read when a benchmark starts (benchmark.declared; also amtal check), not on loading
     with pytest.raises(AssertionError, match="a category is required"):
         benchmark.declared(load(path))
     path.write_text(path.read_text() + 'category = "technical"\n')
@@ -241,7 +241,7 @@ def test_departure_value_is_the_exp_of_the_excess() -> None:
 
 
 def test_by_reaches_every_builtin_metric_on_the_cells_table() -> None:
-    from mtesc.io.settings import Benchmark
+    from amtal.io.settings import Benchmark
     b = Benchmark(unit="embryo", within_unit=("plate",), by=("period",))
     decls = declare.builtin(b, ["halves"], ["window"], split="split")
     assert all("period" in d["by"] for d in decls if d["table"] == "cells")

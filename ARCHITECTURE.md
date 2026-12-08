@@ -1,10 +1,10 @@
-# mTESC: how the code is organised
+# AMTAL: how the code is organised
 
-The README explains what mTESC does and every setting. This page is the map of the code: the layers it is built in, how data flows through a run, where each stage lives, and one line per module. Start here to find your way around; open a module's own docstring for the details.
+The README explains what AMTAL does and every setting. This page is the map of the code: the layers it is built in, how data flows through a run, where each stage lives, and one line per module. Start here to find your way around; open a module's own docstring for the details.
 
 ## Layers
 
-The package `src/mtesc/` is built in layers. A module may import from its own layer or a lower one, never a higher one, so each layer can be read and understood without the layers above it. `tests/test_layers.py` checks every import (including those inside functions) and fails if one points upward.
+The package `src/amtal/` is built in layers. A module may import from its own layer or a lower one, never a higher one, so each layer can be read and understood without the layers above it. `tests/test_layers.py` checks every import (including those inside functions) and fails if one points upward.
 
 | layer | folder | what it holds |
 |---|---|---|
@@ -15,7 +15,7 @@ The package `src/mtesc/` is built in layers. A module may import from its own la
 | 4 | `stages.py`, `pipeline.py`, `run_folder.py`, `run_reader.py`, `spec/` | a run: the stages declared, then planned, keyed and made, and the run folder written; reading a finished run back; the method's computation graph for headway |
 | 5 | `judge/` | judging a run: the metric engine, benchmarks, label deviations, shared departures, half-cells, the holdout, attribution and sweeps |
 | 6 | `explore/`, `setup/` | looking at results (the headway atlas of a sweep, Leiden clustering); setting a project up (init, check, the split and fold columns) |
-| 7 | `cli.py` | the `mtesc` command line |
+| 7 | `cli.py` | the `amtal` command line |
 
 Three things are kept apart on purpose:
 
@@ -23,7 +23,7 @@ Three things are kept apart on purpose:
 - **The stages** are in `stages.py`: one short function per stage, in the order they run. Each is declared once, with the stages it reads and the settings that change its output. Those settings are all the function sees of the settings file, so a stage cannot depend on a setting its key does not hold. Its outputs are a `Record`: a class listing the stage's files by name, which later stages and the tools read by attribute instead of by file name.
 - **The bookkeeping** is in `pipeline.py` (plan the keys, make each stage unless the store holds it) and `io/store.py` (the store, `Stage`, `Node`, `Record`). Neither knows what a stage computes. `run_folder.py` writes the run folder from the finished stages.
 
-Two more consequences of the layers: the method (layers 0–4) runs without any judging code, so `pipeline.run` never judges by itself (`mtesc run` calls `judge/benchmark.py`'s `run_and_judge`, which hands the pipeline the judging step to time); and `io/settings.py` only reads and checks the settings file, leaving metric declarations to be read by the metric engine when a benchmark starts.
+Two more consequences of the layers: the method (layers 0–4) runs without any judging code, so `pipeline.run` never judges by itself (`amtal run` calls `judge/benchmark.py`'s `run_and_judge`, which hands the pipeline the judging step to time); and `io/settings.py` only reads and checks the settings file, leaving metric declarations to be read by the metric engine when a benchmark starts.
 
 ## A run, from settings to results
 
@@ -76,11 +76,11 @@ To watch a stage work rather than read it, take its tour (README, "Tours of the 
 | `io/cells.py` | the cells table: where each cell's calls are and what the design says about it |
 | `io/bed.py` | BED files read by the specification and written with provenance |
 | `io/reference.py` | the reference CGs, chromosome sizes, and labelled intervals mapped to CGs |
-| `io/partition.py` | genome partitions into two halves: made (`mtesc-regions partition`) and read by runs |
+| `io/partition.py` | genome partitions into two halves: made (`amtal-regions partition`) and read by runs |
 | `io/store.py` | the checkpoint store: each stage's outputs in a folder named by its key; how a stage is declared (`Stage`), planned (`Node`) and its outputs read (`Record`) |
 | `io/plots.py` | UMAP plots of a run's cells |
 | `io/browser.py` | the feature tree written for genome browsers (bigBed tracks, track hub, IGV session) |
-| `regions/cli.py` | the `mtesc-regions` command line |
+| `regions/cli.py` | the `amtal-regions` command line |
 | `regions/builder.py` | what every builder does the same way: reading its settings, writing its tables and summary |
 | `regions/genes.py` | builder genes: every CG linked to one gene |
 | `regions/relabel.py` | builder relabel: new labels through a mapping table |
@@ -121,6 +121,6 @@ To watch a stage work rather than read it, take its tour (README, "Tours of the 
 | `setup/init.py` | a new project's cells table and commented settings from a metadata table |
 | `setup/check.py` | everything a run needs, checked before anything long starts |
 | `setup/splits.py` | the split and fold columns of a cells table |
-| `cli.py` | the `mtesc` command line: one function per command |
+| `cli.py` | the `amtal` command line: one function per command |
 
 `tests/test_layers.py` also checks that every module of the package is listed in this table.

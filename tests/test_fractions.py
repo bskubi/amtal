@@ -3,12 +3,12 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.io import cells as C
+from amtal.io import cells as C
 
-from mtesc import pipeline, stages
+from amtal import pipeline, stages
 
-from mtesc.judge import sweep
-from mtesc.io.settings import load
+from amtal.judge import sweep
+from amtal.io.settings import load
 import fake
 
 

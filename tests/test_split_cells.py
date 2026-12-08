@@ -5,12 +5,12 @@ from typing import cast
 import numpy as np
 import polars as pl
 
-from mtesc.judge import benchmark
+from amtal.judge import benchmark
 
-from mtesc import pipeline
+from amtal import pipeline
 
-from mtesc.judge import half_cells
-from mtesc.io.settings import load
+from amtal.judge import half_cells
+from amtal.io.settings import load
 from test_benchmark import benchmark_settings
 
 

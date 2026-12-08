@@ -3,10 +3,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.explore import leiden
+from amtal.explore import leiden
 
-from mtesc import pipeline
-from mtesc.io.settings import load
+from amtal import pipeline
+from amtal.io.settings import load
 from test_benchmark import benchmark_settings
 
 
@@ -43,7 +43,7 @@ seeds = 2
     graphs = pl.read_csv(out / "graphs.tsv", separator="\t")
     assert graphs.height == 2 and (graphs["edges"] > 0).all()
     # another embedding of the same cells, given as a table in another row order: here the run's own axes again
-    from mtesc.io.cells import names
+    from amtal.io.cells import names
     other = cells.select(names(s, cells), pl.col("^axis.*$").name.prefix("d")).sample(
         fraction=1.0, shuffle=True, seed=1)
     other.write_csv(tmp_path / "other.tsv", separator="\t")

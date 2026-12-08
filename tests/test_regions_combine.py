@@ -3,10 +3,10 @@ source reads."""
 import numpy as np
 import pytest
 
-from mtesc.io import bed
-from mtesc.method import tree as T
-from mtesc.regions import combine as C
-from mtesc.io.reference import read_intervals
+from amtal.io import bed
+from amtal.method import tree as T
+from amtal.regions import combine as C
+from amtal.io.reference import read_intervals
 
 
 def _files(tmp_path) -> dict:
@@ -44,7 +44,7 @@ def test_built_file_gives_a_source_the_combined_labels(tmp_path) -> None:
                                                                  "cell:none & b:B", "cell:none & b:B", "none"]
     assert dict(out["labels"].select("label", "cgs").iter_rows()) == {"none & b:B": 2, "a:A & none": 1,
                                                                       "a:A & b:B": 1}
-    assert bed.read_comments(s.out / "regions.bed")[0].startswith("made by: mtesc-regions combine")
+    assert bed.read_comments(s.out / "regions.bed")[0].startswith("made by: amtal-regions combine")
     (tmp_path / "old.toml").write_text('reference = "ref.npz"\nout = "out"\npartitions = '
                                        '[{file = "a.bed"}, {file = "b.bed", rule = "union"}]\n')
     with pytest.raises(AssertionError, match="use 'first'"):

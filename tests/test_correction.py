@@ -3,9 +3,9 @@ import numpy as np
 import polars as pl
 import pytest
 
-from mtesc.method import correction
-from mtesc.io.cells import LEARNS
-from mtesc.io.settings import Design
+from amtal.method import correction
+from amtal.io.cells import LEARNS
+from amtal.io.settings import Design
 
 
 def _design() -> pl.DataFrame:

@@ -4,7 +4,7 @@ every step still happens (it is skipped if the testlens_tour package is not inst
 import numpy as np
 import pytest
 
-from mtesc.method import windows
+from amtal.method import windows
 
 tour_package = pytest.importorskip("testlens_tour")
 chart = tour_package.chart

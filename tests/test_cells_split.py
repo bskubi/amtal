@@ -3,12 +3,12 @@ from typing import cast
 
 import polars as pl
 
-from mtesc.io import cells as C
+from amtal.io import cells as C
 
-from mtesc.setup import splits
+from amtal.setup import splits
 
-from mtesc import pipeline
-from mtesc.io.settings import load
+from amtal import pipeline
+from amtal.io.settings import load
 import fake
 
 
@@ -128,7 +128,7 @@ def test_split_and_folds_are_quick_on_many_cells() -> None:
 def test_holdout_by_needs_holdout() -> None:
     """--holdout-by without --holdout would be silently ignored: the command line refuses it."""
     import pytest
-    from mtesc import cli
+    from amtal import cli
     ap = cli.parser()
     a = ap.parse_args(["split", "settings.toml", "--out", "new.tsv", "--holdout-by", "embryo"])
     with pytest.raises(SystemExit):

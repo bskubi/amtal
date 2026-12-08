@@ -7,8 +7,8 @@ import polars as pl
 import pytest
 
 import fake
-from mtesc.judge import sweep
-from mtesc.io.settings import load
+from amtal.judge import sweep
+from amtal.io.settings import load
 
 
 def trees(section: str) -> str:
@@ -127,7 +127,7 @@ def test_trees_only_sweep(tmp_path) -> None:
     assert by["default__lineage+blocks"]["region_sets"] == 3
     assert by["default__lineage+away"]["region_sets"] == 0                        # drop_unlabeled sources never meet
     assert (tmp_path / "runs" / "default__blocks+away" / "tree" / "hub.txt").exists()
-    # its record, for mtesc clean: trees.json, not sweep.json (a plain sweep's record)
+    # its record, for amtal clean: trees.json, not sweep.json (a plain sweep's record)
     trees_record = json.loads((out / "trees.json").read_text())["variants"]
     assert {v["stages"]["tree"] for v in trees_record.values()} == set(t["tree_key"])
     assert not (out / "sweep.json").exists()
@@ -153,7 +153,7 @@ def test_full_sweep_shares_the_slow_stages(tmp_path) -> None:
 
 
 def test_benchmarked_sweep_records_each_variant_and_goes_on_past_a_failure(tmp_path) -> None:
-    from mtesc.judge import benchmark
+    from amtal.judge import benchmark
     from test_benchmark import benchmark_settings
     s = benchmark_settings(tmp_path, "seed_floor = false")
     s.path.write_text(s.path.read_text().replace('scripts = ["mine.py", "broken.py"]\n', "") + """
@@ -219,10 +219,10 @@ fit_on = ""
 
 
 def test_clean_keeps_every_recorded_stage(tmp_path) -> None:
-    """mtesc clean keeps the stages of run folders, plain sweeps (sweep.json), --trees-only sweeps (trees.json,
+    """amtal clean keeps the stages of run folders, plain sweeps (sweep.json), --trees-only sweeps (trees.json,
     which a plain sweep never overwrites) and trees whose browser files are in a run folder (tree_key.txt, written
-    by mtesc tree alone)."""
-    from mtesc import cli
+    by amtal tree alone)."""
+    from amtal import cli
     runs = tmp_path / "runs"
     for folder, name, text in (
             ("a", "run.json", {"stages": {"tree": "k1", "calls": "k2"}}),

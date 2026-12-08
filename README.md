@@ -1,12 +1,12 @@
-# mTESC
+# AMTAL
 
-mTESC stands for Methylation Template Embedding for Single Cells. It embeds single cells from their sparse CG methylation calls. It groups the genome's CGs into region sets (given as a table, or built by a feature tree from labelled BED files), groups cells into pseudogroups by their methylation in those region sets, learns genome-wide methylation templates from the pseudogroups' profiles, and places every cell by its coefficients on the templates. Every stage is saved in a checkpoint store, so a second run with other settings redoes only the stages those settings reach.
+AMTAL stands for Annotation-guided Methylation Template Axes for Left-out cells. The annotations are the labelled regions the feature tree is built from; the template axes are the methylation templates, on which a cell's coefficients are its coordinates; and the cells are left out because each cell is placed on template values fitted from the other fold of cells, not from its own. It embeds single cells from their sparse CG methylation calls. It groups the genome's CGs into region sets (given as a table, or built by a feature tree from labelled BED files), groups cells into pseudogroups by their methylation in those region sets, learns genome-wide methylation templates from the pseudogroups' profiles, and places every cell by its coefficients on the templates. Every stage is saved in a checkpoint store, so a second run with other settings redoes only the stages those settings reach.
 
 The code's layout (its layers, the stages and one line per module) is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Terms
 
-These terms are specific to mTESC. Each is defined before any term that uses it.
+These terms are specific to AMTAL. Each is defined before any term that uses it.
 
 - **Call.** A cell's measurement at one CG, 1 if methylated and 0 if not. A cell's reads at a CG on both strands are taken together, and a CG whose reads disagree is left out.
 - **Cells table.** A table with one row per cell, giving where its calls are (an h5 file and the dataset within it) and what the experiment's design says about it (its sample, plate, timepoint and so on). The design columns are categorical. Every distinct value is its own category, so a number such as a timepoint of 9.5 is a label, not a quantity, and the method fits no trends across values.
@@ -36,7 +36,7 @@ These terms are specific to mTESC. Each is defined before any term that uses it.
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[test]"
 ```
 
-mTESC needs Python 3.12 or 3.13: a dependency, `pybigtools` (the genome-browser files), has no build for Python 3.14 or later yet, and pip refuses newer versions with a message rather than trying to compile it. With conda or mamba: `mamba create -n mtesc python=3.12`, then `python -m pip install -e ".[test]"` in that environment.
+AMTAL needs Python 3.12 or 3.13: a dependency, `pybigtools` (the genome-browser files), has no build for Python 3.14 or later yet, and pip refuses newer versions with a message rather than trying to compile it. With conda or mamba: `mamba create -n amtal python=3.12`, then `python -m pip install -e ".[test]"` in that environment.
 
 Add `umap` to the extras (`".[test,umap]"`) for a UMAP layout in the outputs (`[outputs] umap = true`) and its plots (`umap_colors`).
 
@@ -47,10 +47,10 @@ Add `headway` (`".[test,umap,headway]"`, headway 0.13 or later) for the sweep's 
 From a metadata table (one row per cell: its h5 file, its barcode in that file, and whatever is known about it) to a first embedding:
 
 ```
-mtesc init --metadata cells_meta.tsv --h5 path --barcode barcode --reference hg38_cgs.npz \
+amtal init --metadata cells_meta.tsv --h5 path --barcode barcode --reference hg38_cgs.npz \
     --out myproject --unit organoid --keep day --remove prep --group well
-mtesc check myproject/settings.toml
-mtesc benchmark myproject/settings.toml
+amtal check myproject/settings.toml
+amtal benchmark myproject/settings.toml
 ```
 
 `init` finds each cell's calls table in its h5 file (amethyst's `/CG/<barcode>/1`, or the other layouts it lists), works out the position base, makes the split and fold columns (here 20% of each day's cells as test cells, every well whole, folds balanced over day and prep) and writes `myproject/cells.tsv` and a commented `myproject/settings.toml`. `check` reads everything a run needs and reports every problem at once. The first run needs no region sets of its own (the default genome blocks) and no benchmark roles beyond the unit (the rest are inferred). Then add a feature tree ("The feature tree", "Region builders") and compare.
@@ -65,29 +65,29 @@ mtesc benchmark myproject/settings.toml
 | `--unit` | the biological replicate column, for the benchmark |
 | `--keep`, `--remove` | the columns the correction keeps (biology) and removes (technical) |
 | `--group` | a column whose cells always share split and fold, such as a well |
-| `--test`, `--holdout`, `--holdout-by`, `--seed` | the test share (default 0.2), the held-out share of units (default 0) and the column held out whole (default the unit), as `mtesc split` |
+| `--test`, `--holdout`, `--holdout-by`, `--seed` | the test share (default 0.2), the held-out share of units (default 0) and the column held out whole (default the unit), as `amtal split` |
 
 ## Use
 
 ```
-mtesc init ...              # a new project's cells table and settings (see "Getting started")
-mtesc check SETTINGS        # everything a run needs, checked before anything long starts (start here)
-mtesc run SETTINGS          # every stage not yet in the store, then the run folder
-mtesc status SETTINGS       # each stage's key and whether it is done
-mtesc clean SETTINGS        # remove store folders that nothing in the settings' runs folder refers to
-mtesc tree SETTINGS         # only the feature tree, written for genome browsers (no cells table needed)
-mtesc plot SETTINGS         # UMAP plots of a finished run: [outputs] umap_colors, or --columns c1 c2 ...
-mtesc split SETTINGS --out NEW.tsv   # a copy of the cells table with split and fold made by rules
-mtesc sweep SETTINGS        # every [sweep] variant, run and judged; --plan, --trees-only, --full VARIANT
-mtesc benchmark SETTINGS    # every judged run made if missing, then judged ([benchmark]); --list
-mtesc split-cells SETTINGS  # test cells split into half-cells: how close the halves land (finished run)
-mtesc attribute SETTINGS --chunks ...   # which chunks of the genome each cell's place comes from
-mtesc holdout SETTINGS      # the holdout cells judged once, on all cells, after confirmation
-mtesc atlas SETTINGS        # the sweep's headway atlas: every judged run in one page
-mtesc leiden SETTINGS       # Leiden clustering of the chosen embedding over the [leiden] grid
+amtal init ...              # a new project's cells table and settings (see "Getting started")
+amtal check SETTINGS        # everything a run needs, checked before anything long starts (start here)
+amtal run SETTINGS          # every stage not yet in the store, then the run folder
+amtal status SETTINGS       # each stage's key and whether it is done
+amtal clean SETTINGS        # remove store folders that nothing in the settings' runs folder refers to
+amtal tree SETTINGS         # only the feature tree, written for genome browsers (no cells table needed)
+amtal plot SETTINGS         # UMAP plots of a finished run: [outputs] umap_colors, or --columns c1 c2 ...
+amtal split SETTINGS --out NEW.tsv   # a copy of the cells table with split and fold made by rules
+amtal sweep SETTINGS        # every [sweep] variant, run and judged; --plan, --trees-only, --full VARIANT
+amtal benchmark SETTINGS    # every judged run made if missing, then judged ([benchmark]); --list
+amtal split-cells SETTINGS  # test cells split into half-cells: how close the halves land (finished run)
+amtal attribute SETTINGS --chunks ...   # which chunks of the genome each cell's place comes from
+amtal holdout SETTINGS      # the holdout cells judged once, on all cells, after confirmation
+amtal atlas SETTINGS        # the sweep's headway atlas: every judged run in one page
+amtal leiden SETTINGS       # Leiden clustering of the chosen embedding over the [leiden] grid
 ```
 
-`mTESC COMMAND --help` lists a command's options; `src/mtesc/cli.py` has one short function per command.
+`AMTAL COMMAND --help` lists a command's options; `src/amtal/cli.py` has one short function per command.
 
 The settings file is described under "Settings" below.
 
@@ -97,7 +97,7 @@ The settings file is described under "Settings" below.
 
 ## Settings
 
-A run is described by one TOML settings file. Its sections are `[data]`, `[design]`, `[method]`, `[tree]`, `[windows]` and `[run]` (below), and the optional `[sweep]`, `[benchmark]` and `[leiden]` (described in their own chapters). `examples/settings.toml` is an example, and `src/mtesc/io/settings.py` holds every setting as a field of one dataclass per section.
+A run is described by one TOML settings file. Its sections are `[data]`, `[design]`, `[method]`, `[tree]`, `[windows]` and `[run]` (below), and the optional `[sweep]`, `[benchmark]` and `[leiden]` (described in their own chapters). `examples/settings.toml` is an example, and `src/amtal/io/settings.py` holds every setting as a field of one dataclass per section.
 
 Every section is read by the same rules:
 
@@ -119,7 +119,7 @@ Every section is read by the same rules:
 | `region_sets` | none | a BED file of region sets, whose 4th column names each region's set. Give this or a `[tree]` section, or neither: then the region sets are genome blocks (`blocks_bp`) |
 | `blocks_bp` | 1000000 | with neither `region_sets` nor a `[tree]`: the region sets are each chromosome cut into blocks of this many bp (about 2,700 for hg38 at 1 Mb), named by position (`chr1:0Mb`, `chr1:1Mb`, …). A first run needs no region sets of its own; a tree can follow |
 | `chromosomes` | every chromosome named `chr<number>` or `<number>`, in numeric order | the chromosomes used, in order. Required for any other naming (for example `2L` or `NC_000001.11`): without it, the run stops and lists the reference's records |
-| `chrom_sizes` | the reference's sizes | a chromosome sizes file (UCSC `.chrom.sizes`: name and length per line), for the tree's browser files. Without it the sizes come from the reference: a FASTA (read again for them, about a minute for a mammalian genome) or an `.npz` made by `mtesc-regions reference`, which stores them; an `.npz` without sizes gives each chromosome's last CG + 2 |
+| `chrom_sizes` | the reference's sizes | a chromosome sizes file (UCSC `.chrom.sizes`: name and length per line), for the tree's browser files. Without it the sizes come from the reference: a FASTA (read again for them, about a minute for a mammalian genome) or an `.npz` made by `amtal-regions reference`, which stores them; an `.npz` without sizes gives each chromosome's last CG + 2 |
 | `min_reference_match` | 0.9 | the share of h5 rows that must land on a reference CG (see "Reading calls") |
 | `position_base` | 0 | 0 if the positions in the h5 tables count from 0, 1 if they count from 1 |
 
@@ -173,7 +173,7 @@ order = ["celltype", "brain", "blocks"]
 min_cgs = 1000
 
 [tree.sources.celltype]
-file = "celltype/regions.bed"      # made by mtesc-regions combine from several files
+file = "celltype/regions.bed"      # made by amtal-regions combine from several files
 drop_unlabeled = true
 
 [tree.sources.brain]
@@ -208,7 +208,7 @@ These are the settings tested on the MOMA data; they are best left as they are.
 
 ## Describing your experiment
 
-Single-cell methylation data usually carries technical differences between batches (plates, libraries, sequencing runs) on top of the biology you want to see. mTESC removes the technical differences you name and keeps the biological ones you name. You name them in `[design]` by pointing to columns of the cells table.
+Single-cell methylation data usually carries technical differences between batches (plates, libraries, sequencing runs) on top of the biology you want to see. AMTAL removes the technical differences you name and keeps the biological ones you name. You name them in `[design]` by pointing to columns of the cells table.
 
 - `remove` names the technical factors to remove, for example `plate`.
 - `keep` names the biological factors that must not be removed along with them, for example `timepoint`, genotype or treatment.
@@ -224,10 +224,10 @@ This only works if the design lets the two be told apart, so timepoints (the kep
 
 ### Making the split and folds
 
-`mtesc split` writes a copy of the cells table with the `split` and `fold` columns made by rules you state. The settings' own table is never changed: point `[data] cells` at the new one to use it.
+`amtal split` writes a copy of the cells table with the `split` and `fold` columns made by rules you state. The settings' own table is never changed: point `[data] cells` at the new one to use it.
 
 ```
-mtesc split SETTINGS --out cells_split.tsv --group well --holdout 0.1 --holdout-by embryo --test 0.2
+amtal split SETTINGS --out cells_split.tsv --group well --holdout 0.1 --holdout-by embryo --test 0.2
 ```
 
 | option | meaning | default |
@@ -253,7 +253,7 @@ Each step works on a table with one row per unit or group, so the time grows in 
 
 ## Checking a setup
 
-`mtesc check SETTINGS` reads the settings, the cells table, a sample of the h5 files, the reference and the region-set files, and reports every problem it finds in one pass, before anything long starts. It writes nothing. Each line is OK, NOTE, WARN or FAIL; the command exits with status 1 if anything failed.
+`amtal check SETTINGS` reads the settings, the cells table, a sample of the h5 files, the reference and the region-set files, and reports every problem it finds in one pass, before anything long starts. It writes nothing. Each line is OK, NOTE, WARN or FAIL; the command exits with status 1 if anything failed.
 
 | check | what it looks at |
 |---|---|
@@ -270,7 +270,7 @@ Each step works on a table with one row per unit or group, so the time grows in 
 
 ## Stages
 
-Each stage is one short function in `src/mtesc/stages.py`, declared with the stages it reads and the settings that change its output; reading that file top to bottom is reading the method as it runs.
+Each stage is one short function in `src/amtal/stages.py`, declared with the stages it reads and the settings that change its output; reading that file top to bottom is reading the method as it runs.
 
 | stage | what it makes | redone when |
 |---|---|---|
@@ -288,7 +288,7 @@ Each stage is one short function in `src/mtesc/stages.py`, declared with the sta
 
 A stage is also redone when any stage before it is. "The design" means the `[design]` settings and the cells table's columns they name (with the h5 file, dataset, split and fold columns, and the columns `fit_on` names); other columns of the cells table can change without remaking any stage. The breaks and the calls cache also follow the h5 files themselves (their size and modification time). The calls cache holds every cell and every chromosome, whatever the run uses, so the h5 files are read once per cells table, plus once more for the breaks' sample of training cells. Region sets are counted from the cache, so a new region-set table or feature tree costs no pass over the h5 files.
 
-A stage writes into a temporary folder and moves it into place when it finishes, so an interrupted stage is made again from the start. Two runs that share a store should not make stages at the same time, and `mtesc clean` should not run while a run does.
+A stage writes into a temporary folder and moves it into place when it finishes, so an interrupted stage is made again from the start. Two runs that share a store should not make stages at the same time, and `amtal clean` should not run while a run does.
 
 
 ## Outputs
@@ -303,7 +303,7 @@ Each run writes a run folder, `<runs>/<name>/`, holding the following.
     - `auto` (the default): continuous for a numeric column with more than 20 values, otherwise categorical.
   - **scale**, for continuous colours only: `linear` or `log`. The default, `auto`, picks log when every value is positive and they span more than a hundredfold, as calls do. On a log scale, cells with a value of 0 or below cannot be placed, so they are drawn as missing and the caption counts them.
 
-  An entry is written as a name, `"plate"`, or with options in any order, `"calls:log"`, `"TimePoint:categorical"`, `"level:continuous:linear"`, with at most one kind and one scale. Each column may be named once, since its plot is `umap_<column>.png`. In the settings it can also be a table, `{column = "plate", kind = "categorical"}`. `mtesc plot SETTINGS --columns calls:log TimePoint:categorical` takes the same strings.
+  An entry is written as a name, `"plate"`, or with options in any order, `"calls:log"`, `"TimePoint:categorical"`, `"level:continuous:linear"`, with at most one kind and one scale. Each column may be named once, since its plot is `umap_<column>.png`. In the settings it can also be a table, `{column = "plate", kind = "categorical"}`. `amtal plot SETTINGS --columns calls:log TimePoint:categorical` takes the same strings.
 - `templates.tsv` gives every learned template's fold agreement, its share of the profiles' variation, whether it was kept and its name (`t1…`).
 - `region_sets.tsv` lists the region sets and whether any train cell had calls in them.
 - `summary.txt` and `run.json` (the settings and every stage's key).
@@ -352,10 +352,10 @@ The tree splits CGs by the sources in `order`. A source that keeps unlabeled CGs
 ### Building and viewing the tree before a run
 
 ```
-mtesc tree SETTINGS [--out DIR] [--genome hg38] [--chrom-sizes FILE]
+amtal tree SETTINGS [--out DIR] [--genome hg38] [--chrom-sizes FILE]
 ```
 
-This builds only the tree stage from the run's settings file and writes it for genome browsers. The command needs `[data] reference` and `[tree]`, but no cells table, so you can look at the tree before preparing the cells. It is the same stage, with the same key, that `mtesc run` uses, so a later run reuses it instead of building it again. Every run also writes the same browser files into its run folder, under `runs/<name>/tree/`.
+This builds only the tree stage from the run's settings file and writes it for genome browsers. The command needs `[data] reference` and `[tree]`, but no cells table, so you can look at the tree before preparing the cells. It is the same stage, with the same key, that `amtal run` uses, so a later run reuses it instead of building it again. Every run also writes the same browser files into its run folder, under `runs/<name>/tree/`.
 
 The browser files go to `runs/<name>/tree/`, or to `--out`. Labels in the tracks are short: the sources' name prefixes are removed (`ccre:dELS` becomes `dELS`), and spaces are joined up, because UCSC needs each BED name to be one word.
 
@@ -377,8 +377,8 @@ For large trees, prefer the bigBeds: through the hub, or as local files in IGV. 
 A partition is a BED file whose fourth column puts each region in half 1 or half 2: every region's label must be 1 or 2. Parts of the genome that no region covers are in neither half. A run on one half (`[run] partition = FILE`, `half = 1` or `2`) sees only the cache bins whose start lies in that half, and two runs on the two halves share no bin. A window (at most `[windows] bp` long) that starts just before a boundary between halves keeps its CGs past the boundary, so with many boundaries (`blocks`) the halves share a few CGs at each one; with whole chromosomes (`size`) they share none. Their embeddings are independent measurements of the same cells, which the `held_out_genome` benchmark compares. The simplest is `[benchmark] genome_halves = ["size"]`: the partition is made from the reference the first time it is needed (as `<runs>/genome_halves/size.bed`, named `size` in the metrics; `cgs` and `blocks` work the same way) and kept, so the twins' stages stay valid; delete the file to remake it. Or write your own, or make one up front:
 
 ```
-mtesc-regions partition --by size --reference REF.npz --out size.bed
-mtesc-regions partition --by blocks --block-bp 10000000 --reference REF.npz --out blocks10mb.bed
+amtal-regions partition --by size --reference REF.npz --out size.bed
+amtal-regions partition --by blocks --block-bp 10000000 --reference REF.npz --out blocks10mb.bed
 ```
 
 | `--by` | halves | `--file` |
@@ -406,23 +406,23 @@ Benchmarks judge every run the same way. You describe the experiment's design in
 | `covariates` | per-cell nuisance values, columns of the run's `cells.tsv` (default `calls`, `level`) | | |
 | `labels` | optional independent cell labels | | |
 
-**Roles you leave out are inferred** from the design and the cells table when the settings load: `condition` is `[design] keep`, and each technical column of the design (`[design] remove`, `fit_within`, and the fold) goes to `within_unit` if it varies inside a unit or to `between_unit` if it is constant inside every unit. A role you give is kept as given. So a `[benchmark]` section can be just `unit = "embryo"`; `mtesc check` and the start of `mtesc benchmark` list every role and mark the inferred ones. Columns that are not in the design (a well, a sequencing run) are never inferred: name them yourself.
+**Roles you leave out are inferred** from the design and the cells table when the settings load: `condition` is `[design] keep`, and each technical column of the design (`[design] remove`, `fit_within`, and the fold) goes to `within_unit` if it varies inside a unit or to `between_unit` if it is constant inside every unit. A role you give is kept as given. So a `[benchmark]` section can be just `unit = "embryo"`; `amtal check` and the start of `amtal benchmark` list every role and mark the inferred ones. Columns that are not in the design (a well, a sequencing run) are never inferred: name them yourself.
 
 `evaluate` names the split values whose cells are judged (default `test`), and `pool` the split values whose cells can be neighbours (default `train`, `test`); the split is the column `[design] split` names. Holdout cells are never either. `neighbours` sets k (default 30). Every role's column must be in the run's `cells.tsv` (covariates included); judging stops with the missing ones named. All `[benchmark]` settings are listed in "`[benchmark]` settings" below.
 
 ```
-mtesc run SETTINGS                  # with a [benchmark]: the run, then every metric (partition twins included)
-mtesc benchmark SETTINGS            # also the seed copies and the [sweep] variants
-mtesc benchmark SETTINGS --list     # the metrics these settings judge by
+amtal run SETTINGS                  # with a [benchmark]: the run, then every metric (partition twins included)
+amtal benchmark SETTINGS            # also the seed copies and the [sweep] variants
+amtal benchmark SETTINGS --list     # the metrics these settings judge by
 ```
 
 **The judged runs.** The base run, every `[sweep]` variant, and, with `seed_floor = true` (the default), the base run's **seed copies**: the base run again with `[run] seed` + 1 up to + `seed_copies` (default 1). The k-th copy is named `<name>__seed<k>`, whatever the base's seed (with `seed = 5`, `<name>__seed1` has seed 6); `compare` names other methods' seed copies the same way. How much a metric moves when only the seed changes gives its floor: a difference between runs smaller than the floor should not be believed (see "Floors" below). For each partition in `[benchmark] partitions` (a list of partition BEDs, see "Genome partitions"), every judged run is also made on each half (`<run>__<partition>_1`, `_2`): these **twins** are inputs of the held-out-genome metrics, not judged themselves. All are ordinary runs sharing the store, so shared stages are made once. A run whose folder is up to date is not run again.
 
-**Every run judged the same way.** The metrics and their inputs live in the settings' `[benchmark]` section, so `mtesc run` judges every run it makes with all of them, partition twins included (it makes them if missing). `mtesc benchmark` adds the seed copies and the `[sweep]` variants. One set of functions judges a run, whether `mtesc run`, `benchmark` or `collect` asks (`src/mtesc/judge/judging.py`). The run's own judging and its column in a comparison give the same values, unless another method gives fewer cells a value: it loses cells, its neighbour lists are too short inside a stratum, or its twin, region or split-cell files miss cells (see "Same cells for all"). Each metric's `n` shows when this happened.
+**Every run judged the same way.** The metrics and their inputs live in the settings' `[benchmark]` section, so `amtal run` judges every run it makes with all of them, partition twins included (it makes them if missing). `amtal benchmark` adds the seed copies and the `[sweep]` variants. One set of functions judges a run, whether `amtal run`, `benchmark` or `collect` asks (`src/amtal/judge/judging.py`). The run's own judging and its column in a comparison give the same values, unless another method gives fewer cells a value: it loses cells, its neighbour lists are too short inside a stratum, or its twin, region or split-cell files miss cells (see "Same cells for all"). Each metric's `n` shows when this happened.
 
 ### The metric engine
 
-Almost every metric is one computation (`src/mtesc/judge/metrics.py`). For each judged cell: its k nearest pool cells inside its **stratum**; **observed** is the mean of a **relation** between the cell and those neighbours, **expected** the mean of the same relation between the cell and every other pool cell of the stratum, which is what random neighbours would give. The metric is the sum of observed over the sum of expected, over the judged cells, and its **target** says what a good embedding gives: `equal` (about 1: the embedding ignores what the relation measures), `above` or `below`. Cells whose expected value is 0 (a unit with one plate, a condition with one unit) carry no information and are left out. No significance test is made: with thousands of cells any real deviation is significant, so a metric is read against its seed floor instead.
+Almost every metric is one computation (`src/amtal/judge/metrics.py`). For each judged cell: its k nearest pool cells inside its **stratum**; **observed** is the mean of a **relation** between the cell and those neighbours, **expected** the mean of the same relation between the cell and every other pool cell of the stratum, which is what random neighbours would give. The metric is the sum of observed over the sum of expected, over the judged cells, and its **target** says what a good embedding gives: `equal` (about 1: the embedding ignores what the relation measures), `above` or `below`. Cells whose expected value is 0 (a unit with one plate, a condition with one unit) carry no information and are left out. No significance test is made: with thousands of cells any real deviation is significant, so a metric is read against its seed floor instead.
 
 | part | how it is given |
 |---|---|
@@ -456,11 +456,11 @@ State is the first label column, or else the run's clusters (partly circular: th
 
 **Each metric per subset of cells** (`[benchmark] by`, a list of columns of the run's `cells.tsv`). Every built-in metric on the cells table is also given for each value of each column, as a row named `<metric> [<column> <value>]`, over the judged cells having that value. Neighbours are still found among all pool cells of the stratum: the subset changes which cells are judged, not the embedding. For example `by = ["period"]` with a period column of `early` and `late` gives every metric for early and for late cells. A cell with no value in the column (missing, or a non-finite number) is in no subset but still counts in the metric over all cells, as a judged cell and as a neighbour. The split-cell metrics keep their own `by` (the block). With `deviation_shuffles`, each subset's deviation metrics are read against the same subset's shuffled ones. Subset rows keep their target, so they are scored as metrics of their own: with a column of two values, `categories.tsv` and the atlas count each built-in metric three times (all cells and each subset).
 
-**Shared departures** (`departures:<partition>`, group `shared_departures`; `src/mtesc/judge/departures.py`). Do the cells an embedding puts next to each other share methylation structure on genome the embedding never saw? It needs no labels. A partition's two twin runs each see one half of the genome. A cell's neighbours are found in the embedding made from one half, and its methylation is compared with theirs on the other half; then the halves swap. In the twin run on the other half, for each bin b the cell covers ($n_{ib}$ calls, $m_{ib}$ methylated), $q_{ib} = \sigma(b_b + c_i)$ is what an average cell at the cell's level gives there (the bin's intercept in the model of the fold the cell is not in, plus the cell's level). The cell's **departure** is $D_{ib} = m_{ib} - n_{ib} q_{ib}$ and its typical size is $S_{ib} = n_{ib}\sqrt{q_{ib}(1 - q_{ib})}$. Two cells share structure where they depart the same way at the same bins, so $\sum_b D_{ib} D_{jb}$ is positive; it is read against $\sum_b S_{ib} S_{jb}$, its size if every departure were typical and the same way, which also grows with the bins the two cells share. Over the judged cells,
+**Shared departures** (`departures:<partition>`, group `shared_departures`; `src/amtal/judge/departures.py`). Do the cells an embedding puts next to each other share methylation structure on genome the embedding never saw? It needs no labels. A partition's two twin runs each see one half of the genome. A cell's neighbours are found in the embedding made from one half, and its methylation is compared with theirs on the other half; then the halves swap. In the twin run on the other half, for each bin b the cell covers ($n_{ib}$ calls, $m_{ib}$ methylated), $q_{ib} = \sigma(b_b + c_i)$ is what an average cell at the cell's level gives there (the bin's intercept in the model of the fold the cell is not in, plus the cell's level). The cell's **departure** is $D_{ib} = m_{ib} - n_{ib} q_{ib}$ and its typical size is $S_{ib} = n_{ib}\sqrt{q_{ib}(1 - q_{ib})}$. Two cells share structure where they depart the same way at the same bins, so $\sum_b D_{ib} D_{jb}$ is positive; it is read against $\sum_b S_{ib} S_{jb}$, its size if every departure were typical and the same way, which also grows with the bins the two cells share. Over the judged cells,
 
 $$\rho_N = \frac{\sum_i \sum_{j \in N(i)} \sum_b D_{ib} D_{jb}}{\sum_i \sum_{j \in N(i)} \sum_b S_{ib} S_{jb}}, \qquad \rho_R = \frac{\sum_i \operatorname{mean}_{j \in R(i)} \sum_b D_{ib} D_{jb}}{\sum_i \operatorname{mean}_{j \in R(i)} \sum_b S_{ib} S_{jb}},$$
 
-with $N(i)$ the cell's neighbours and $R(i)$ every other pool cell of its stratum (by default its unit). The value is $\exp(\rho_N - \rho_R)$: the excess of the neighbours over random cells of the unit, which share the unit's day, its embryo and anything common to its cells. It is 1 when neighbours share no more than that, and above 1 for cell state. The excess, not a ratio, because $\rho_R$ can be about 0 in a unit of many cell states that share little on average; taking its exponential puts the excess itself on the log scale the scores and floors read (log value = excess). Two unscored rows, `: neighbours` and `: random`, give $\rho_N$ and $\rho_R$. Example: $\rho_N = 0.040$ and $\rho_R = 0.025$ give $\exp(0.015) = 1.0151$. Cells a twin run did not score count on neither side. Other methods judged by `compare` are judged with their own twin embeddings against the departures of this run's twins. This is the ladder's held-out-chromosome yardstick ("between"), with mTESC's model in place of its reference.
+with $N(i)$ the cell's neighbours and $R(i)$ every other pool cell of its stratum (by default its unit). The value is $\exp(\rho_N - \rho_R)$: the excess of the neighbours over random cells of the unit, which share the unit's day, its embryo and anything common to its cells. It is 1 when neighbours share no more than that, and above 1 for cell state. The excess, not a ratio, because $\rho_R$ can be about 0 in a unit of many cell states that share little on average; taking its exponential puts the excess itself on the log scale the scores and floors read (log value = excess). Two unscored rows, `: neighbours` and `: random`, give $\rho_N$ and $\rho_R$. Example: $\rho_N = 0.040$ and $\rho_R = 0.025$ give $\exp(0.015) = 1.0151$. Cells a twin run did not score count on neither side. Other methods judged by `compare` are judged with their own twin embeddings against the departures of this run's twins. This is the ladder's held-out-chromosome yardstick ("between"), with AMTAL's model in place of its reference.
 
 **Spread against train cells** (`spread:<column>=<value>`, group `generalization`). Overfitting shows as cells the method learned from sitting differently from cells it did not: the judged (test) cells spread wider or narrower along the embedding's axes than the train cells. For each axis r, with $\mathrm{sd}_{\mathrm{judged},r}$ and $\mathrm{sd}_{\mathrm{train},r}$ the standard deviations of the two sets of cells,
 
@@ -518,7 +518,7 @@ These are counts and medians over metrics, not a weighted score: no hidden weigh
 
 **Design warnings.** A design that keeps a factor the roles call technical (in `within_unit` or `between_unit`), or removes one they call biology (in `condition` or `labels`), is reported. The warning goes to the log and the `design warnings` column of `variants.tsv`. Either choice can be deliberate, but the benchmark will penalise what such a design keeps (or rewards what it removes), and the comparison should say so.
 
-**Split cells** (`[benchmark] split_cells = [blocks]`, or `mtesc split-cells SETTINGS` on a finished run; `src/mtesc/judge/half_cells.py`). How reproducibly does the method place one cell? A sample of test cells (`split_cells_n`, default 5000) is each split into two half-cells that share no measurement. Both halves are embedded with the model the parent cell was scored on and prepared exactly as the run prepares its cells, with the parent's design values. Half-cells are not train cells, so they change neither the scaling nor the correction's fit: the run's own cells keep their coordinates (checked), and the half-cells' calls are checked to be exactly the parent's calls in the calls cache, split without loss. The engine then asks how often a half's nearest half-cells include its partner, over the chance of that, comparing half-cells only with half-cells, so that both sides carry the same half-depth noise. It needs no labels, but strata need many half-cells, so split thousands of cells.
+**Split cells** (`[benchmark] split_cells = [blocks]`, or `amtal split-cells SETTINGS` on a finished run; `src/amtal/judge/half_cells.py`). How reproducibly does the method place one cell? A sample of test cells (`split_cells_n`, default 5000) is each split into two half-cells that share no measurement. Both halves are embedded with the model the parent cell was scored on and prepared exactly as the run prepares its cells, with the parent's design values. Half-cells are not train cells, so they change neither the scaling nor the correction's fit: the run's own cells keep their coordinates (checked), and the half-cells' calls are checked to be exactly the parent's calls in the calls cache, split without loss. The engine then asks how often a half's nearest half-cells include its partner, over the chance of that, comparing half-cells only with half-cells, so that both sides carry the same half-depth noise. It needs no labels, but strata need many half-cells, so split thousands of cells.
 
 - **Block.** A cell's calls are split by block, so that neighbouring CGs, which come from the same read and molecule and are strongly correlated, never land in both halves. A block is `cg` (each CG alone), `window` (each cache window), or a number of bp (genome tiles of that size). Each block goes to one half at random. `cg` blocks give halves that are not independent: read them as a ceiling. The values level off once blocks exceed the range over which neighbouring CGs stay correlated; read the plateau.
 
@@ -528,7 +528,7 @@ A plot of the partner ratio by block is in `runs/<name>/split_cells/`, with `hal
 
 **Sensitivity** (`[benchmark] regions_should` and `regions_shouldnt`, lists of BED files). Does the embedding draw on the regions it should, and not on those it should not? For each file, every cell is also placed by that file's regions alone: its exact part of its position, from attribution (below). The `region:<file>` relation asks how often a cell's neighbours in the full embedding are also its neighbours in that region embedding, over the chance of that. "Should" files want this above 1 (the neighbourhoods are recoverable from those regions); "shouldnt" files want it about 1 (their part of the position carries no neighbour structure). More files for your own `region:` metrics go in `regions`. Use "should" regions that did not build the tree, or the recovery is partly built in; and be sure a "shouldnt" region carries no biology the question cares about (unmappable regions are safe; sex chromosomes depend on the question).
 
-**Deviations** (`[benchmark] deviations`, a list of BED files whose fourth column is a label; `src/mtesc/judge/deviations.py`). Do a cell's neighbours share its hypomethylation or hypermethylation under labelled sets of regions, such as cell-type marker regions, or the gene bodies of each cell type's genes (methylated where the genes are active, and not among the tree's features)? A single region holds too few of one cell's calls to judge, so all regions with one label are pooled. A bin is under label L when one of its reference CGs lies in a region labelled L, so a bin can be under several labels, and a small region inside a window still has that window's calls (all of them, including calls at its CGs just outside the region). For each cell and label L, over the bins under L:
+**Deviations** (`[benchmark] deviations`, a list of BED files whose fourth column is a label; `src/amtal/judge/deviations.py`). Do a cell's neighbours share its hypomethylation or hypermethylation under labelled sets of regions, such as cell-type marker regions, or the gene bodies of each cell type's genes (methylated where the genes are active, and not among the tree's features)? A single region holds too few of one cell's calls to judge, so all regions with one label are pooled. A bin is under label L when one of its reference CGs lies in a region labelled L, so a bin can be under several labels, and a small region inside a window still has that window's calls (all of them, including calls at its CGs just outside the region). For each cell and label L, over the bins under L:
 
 - **n** is the cell's calls under L, and **O** its methylated calls there.
 - **E** is the sum, over those calls, of $\sigma(b_j + c)$: the bin intercept of the model the cell was scored on, shifted by the cell's level $c$. This is what an average cell at this cell's level would give. A label that is methylated in every cell, like gene bodies in general, therefore has no deviation.
@@ -545,9 +545,9 @@ The metrics:
 
 The stratum is the cell's depth under the label (floor(log₂ n)). Neighbours are thus the nearest cells that cover the label at a similar depth, and cells without a value are left out. Without the stratum, an embedding that grouped cells by depth would score as if it shared biology, since deep cells' devs are less noisy and so closer together.
 
-Deviations are relative. The level is fitted from all of a cell's bins, so the departures sum to 0 over the genome. A label strongly hypomethylated in a lineage makes everything else look slightly hyper in it, and a label with no biology of its own can then track that lineage. Read a label's metric next to the others in its file. The per-cell values are in `runs/<name>/deviations/deviations.tsv` (with `labels.tsv`: each label's regions, the reference CGs in them, its bins, the reference CGs of those bins, covered cells and median calls over the scored cells, cells with no call under the label included; a label with 0 bins, usually from chromosome names unlike the reference's, is also named in the log). They can also be used in your own `[[benchmark.metric]]` declarations, e.g. `relation = "close:dev.gene_bodies.neuron"` with `by = ["cluster"]`. To label gene bodies by cell type from an RNA analysis's marker genes, use `mtesc-regions markers` (see "`markers`: cell types' marker genes as gene bodies"); a gene that marks several cell types then has each label.
+Deviations are relative. The level is fitted from all of a cell's bins, so the departures sum to 0 over the genome. A label strongly hypomethylated in a lineage makes everything else look slightly hyper in it, and a label with no biology of its own can then track that lineage. Read a label's metric next to the others in its file. The per-cell values are in `runs/<name>/deviations/deviations.tsv` (with `labels.tsv`: each label's regions, the reference CGs in them, its bins, the reference CGs of those bins, covered cells and median calls over the scored cells, cells with no call under the label included; a label with 0 bins, usually from chromosome names unlike the reference's, is also named in the log). They can also be used in your own `[[benchmark.metric]]` declarations, e.g. `relation = "close:dev.gene_bodies.neuron"` with `by = ["cluster"]`. To label gene bodies by cell type from an RNA analysis's marker genes, use `amtal-regions markers` (see "`markers`: cell types' marker genes as gene bodies"); a gene that marks several cell types then has each label.
 
-**The contract.** A script is run as `SCRIPT CONTEXT.json OUT.tsv`; a `.py` file runs with mTESC's Python, and anything else must be executable.
+**The contract.** A script is run as `SCRIPT CONTEXT.json OUT.tsv`; a `.py` file runs with AMTAL's Python, and anything else must be executable.
 
 - `CONTEXT.json` holds:
   - the run folder and its `cells.tsv`;
@@ -564,7 +564,7 @@ Deviations are relative. The level is fitted from all of a cell's bins, so the d
 
 **Outputs.**
 - Each judged run gets `benchmarks/`, holding `benchmarks.tsv` (the metrics' rows, then the scripts'), `cells.tsv` (the cells judged: per cell, whether the run embedded it and whether it is in the cells of each partition's twin metrics and each region file's metrics), `judged.json` (the store keys of the judging) and, with scripts, `context.json` and one table per script.
-- **The judging is kept in the store**, like the stages: the split cells, the run's decomposition by region file, the deviations and the judged tables are each made once per key, and the run folder links to them (`benchmarks/`, `split_cells/`, `deviations/`, `attribution/regions/`). Judging a run again finds them. What a step depends on is in its key, so a changed BED file, script, `[benchmark]` setting, twin run or cells table makes it again, and nothing else. The deviations depend only on the stages up to the coefficients, so a sweep's variants that share their templates share them. A script that reads other files than its `context.json` names is not made again when those change: change the script, or run `mtesc clean` after removing the run's `benchmarks/judged.json`.
+- **The judging is kept in the store**, like the stages: the split cells, the run's decomposition by region file, the deviations and the judged tables are each made once per key, and the run folder links to them (`benchmarks/`, `split_cells/`, `deviations/`, `attribution/regions/`). Judging a run again finds them. What a step depends on is in its key, so a changed BED file, script, `[benchmark]` setting, twin run or cells table makes it again, and nothing else. The deviations depend only on the stages up to the coefficients, so a sweep's variants that share their templates share them. A script that reads other files than its `context.json` names is not made again when those change: change the script, or run `amtal clean` after removing the run's `benchmarks/judged.json`.
 - `runs/<name>__benchmarks/benchmarks.tsv` has every run's metrics. Besides a row's name (`metric`), four columns say what the row is, so that scripts need not take names apart: `base` (the metric's own name), `stat` (`value` for the metric's value, or `observed`, `neighbours`, `random` for the unscored rows beside it), and `by` and `by_value` (the `[benchmark] by` column and value the row is restricted to; empty over all cells).
 - `runs/<name>__benchmarks/summary.tsv` has one row per metric (category, group, name, target), one column per run, and the `floor_log` column (see "Floors").
 - `runs/<name>__benchmarks/categories.tsv` counts each variant's metrics better, worse and within the floor, per category.
@@ -587,7 +587,7 @@ The four files are rewritten after every run. A file that cannot be written yet 
 | `pool` | `train`, `test` | the split values whose cells can be neighbours (never `holdout`) |
 | `neighbours` | 30 | k, the neighbours each judged cell gets |
 | `builtin_metrics` | true | whether the metrics made from the roles are judged |
-| `seed_floor` | true | whether `mtesc benchmark` also runs the base run's seed copies, for the floors |
+| `seed_floor` | true | whether `amtal benchmark` also runs the base run's seed copies, for the floors |
 | `seed_copies` | 1 | the number of seed copies of the base run (and, with `--full` and the holdout, of each variant) |
 | `partitions` | none | genome partition BEDs: every judged run is also made on each half (the held-out-genome metrics) |
 | `genome_halves` | none | partitions made from the reference, by `size`, `cgs` or `blocks` (see "Genome partitions"), used like files in `partitions`; e.g. `["size"]` |
@@ -606,7 +606,7 @@ Declared metrics are `[[benchmark.metric]]` tables (above).
 
 ## The method's headway
 
-`headway/mTESC.html` is the method drawn as a computation graph by [headway](https://github.com/bskubi/headway) (0.13 or later): every stage as a step with its equation, its inputs and outputs, its settings at their defaults, and the code it points to. Open it in a browser. It carries no results: it describes the method, not a run. (A sweep's results go in its atlas, below.) The page is built from `mtesc.spec.graphspec`, the same spec the atlas builds each run's version from, after `headway check` has checked the spec against the code: every code reference resolves and every equation check passes. `headway/mTESC.json` is the same version, for comparing with a later one (`headway build ... --compare headway/mTESC.json`, or `headway diff`).
+`headway/AMTAL.html` is the method drawn as a computation graph by [headway](https://github.com/bskubi/headway) (0.13 or later): every stage as a step with its equation, its inputs and outputs, its settings at their defaults, and the code it points to. Open it in a browser. It carries no results: it describes the method, not a run. (A sweep's results go in its atlas, below.) The page is built from `amtal.spec.graphspec`, the same spec the atlas builds each run's version from, after `headway check` has checked the spec against the code: every code reference resolves and every equation check passes. `headway/AMTAL.json` is the same version, for comparing with a later one (`headway build ... --compare headway/AMTAL.json`, or `headway diff`).
 
 Build it again after changing the method or its spec (needs the `headway` extra):
 
@@ -639,15 +639,15 @@ In reading order, following a run's data:
 
 ## The atlas: a sweep in headway
 
-[headway](https://github.com/bskubi/headway) shows a method as a computation graph and compares versions of it with their benchmark results. After a sweep, mTESC makes a headway **atlas**: every judged run as a version of the method, its results, and how the versions relate, explored in one page, `runs/<name>__atlas/atlas.html`.
+[headway](https://github.com/bskubi/headway) shows a method as a computation graph and compares versions of it with their benchmark results. After a sweep, AMTAL makes a headway **atlas**: every judged run as a version of the method, its results, and how the versions relate, explored in one page, `runs/<name>__atlas/atlas.html`.
 
 ```
-mtesc atlas SETTINGS   # made again from every result on disk
+amtal atlas SETTINGS   # made again from every result on disk
 ```
 
-It is also remade, when headway is installed, after `mtesc sweep` (and `sweep --full`), `benchmark` and `holdout`. A failure to make it is reported and does not fail the command that ran first.
+It is also remade, when headway is installed, after `amtal sweep` (and `sweep --full`), `benchmark` and `holdout`. A failure to make it is reported and does not fail the command that ran first.
 
-- **Versions.** Every judged run of the method is a version, named by its settings: the base run, as `[run] name`, and each sweep variant, by its sweep name without the `__sample<f>` part. Each is built from the method's headway spec (`mtesc.spec.graphspec`, which describes the stages, their equations and their code) with that run's own settings, so versions differ where their settings do. Its **keys** are the swept parts of its settings: `tree`, `design`, and each swept `[method]` setting. Every other method from a comparison is a version too, built from its own spec in embedcompare, with its levers as keys.
+- **Versions.** Every judged run of the method is a version, named by its settings: the base run, as `[run] name`, and each sweep variant, by its sweep name without the `__sample<f>` part. Each is built from the method's headway spec (`amtal.spec.graphspec`, which describes the stages, their equations and their code) with that run's own settings, so versions differ where their settings do. Its **keys** are the swept parts of its settings: `tree`, `design`, and each swept `[method]` setting. Every other method from a comparison is a version too, built from its own spec in embedcompare, with its levers as keys.
 - **The suite.** One headway metric per `[benchmark]` metric, in its category (technical, biological, reproducibility, and any of your own), plus a **scalability** category: run time (hours, the wall time of every step that made the run) and peak memory (GB). There is one figure per `[outputs] umap_colors` column.
 - **Values.** A metric's value is its score, the number the category summaries compare: for a target `above` the log of its ratio, for `below` minus it, for `equal` minus its absolute value. So for every metric higher is better, and 0 means a ratio of 1 (no structure). The ratios themselves are in each source's `summary.tsv`. Metrics with no value for any run (impossible in the design) are left out.
 - **Datasets** say which cells a result was judged on, one per source of results:
@@ -668,7 +668,7 @@ It is also remade, when headway is installed, after `mtesc sweep` (and `sweep --
 Every other command judges test cells, and a sweep chooses among many variants by those judgements. The winner's test-cell values are therefore biased upward, since it won partly by luck. Holdout cells are embedded by every run but never judged. Judging them once, for the base and the chosen variant, gives values that no choice was fitted to. That only works once. As soon as holdout results are seen, any further change made because of them turns the holdout into one more set of cells the choice was fitted to.
 
 ```
-mtesc holdout SETTINGS --variant VARIANT      # or without --variant: the base only
+amtal holdout SETTINGS --variant VARIANT      # or without --variant: the base only
 ```
 
 - **All cells only.** The base and the chosen variant run on all cells, each with its seed copies (`seed_copies`) for the floors; any that are missing are made. These are the same runs as `sweep --full` makes. A variant is named as `variants.tsv` or `--full` names it; `--variant` needs a `[sweep]`.
@@ -680,11 +680,11 @@ Report the holdout values whatever they show.
 
 ## Leiden clustering of the chosen embedding
 
-Once an embedding is chosen, `mtesc leiden` clusters it with Leiden (Python's `leidenalg` and `igraph`, so no R is needed) over a grid of parameters. Labels for every combination are written, together with what to choose from.
+Once an embedding is chosen, `amtal leiden` clusters it with Leiden (Python's `leidenalg` and `igraph`, so no R is needed) over a grid of parameters. Labels for every combination are written, together with what to choose from.
 
 ```
-mtesc leiden SETTINGS                          # this run's embedding
-mtesc leiden SETTINGS --embedding TABLE        # another embedding of the same cells: a table with a column cell and numeric columns
+amtal leiden SETTINGS                          # this run's embedding
+amtal leiden SETTINGS --embedding TABLE        # another embedding of the same cells: a table with a column cell and numeric columns
 ```
 
 ```toml
@@ -720,7 +720,7 @@ n_iterations = -1                # negative: until no improvement
 
 ## Attribution: which DNA a cell's place comes from
 
-`mtesc attribute SETTINGS --chunks chromosomes | <bp> | BED... [--by label|file]` on a finished run.
+`amtal attribute SETTINGS --chunks chromosomes | <bp> | BED... [--by label|file]` on a finished run.
 
 A cell's coefficients are a ridge regression of its calls' departures from its model's bin intercepts (shifted by its level) on the loadings, so they split exactly into one part per chunk of the genome, and so do its coordinates (the preparation and the correction are linear too; the run's correction is set up once and applied to every chunk). Chunks are chromosomes, genome tiles of a given size (a bin goes to the tile holding its start), or the regions of BED files (one chunk per label, or per file, named as in "BED files": `markers.bed.gz` is `markers`). With BED files a bin belongs to a region when one of its reference CGs lies in it; a bin touching regions of several chunks goes to the first region listed (files in the order given). Bins in no chunk form the chunk `other`.
 
@@ -783,10 +783,10 @@ clusters = [50, 100]
 ```
 
 ```
-mtesc sweep SETTINGS --plan          # every variant in order, and the new model fits each needs; runs nothing
-mtesc sweep SETTINGS                 # every variant, run and judged in order (on the sweep's fractions)
-mtesc sweep SETTINGS --full VARIANT  # a chosen variant on all cells, with seed copies, against the base
-mtesc sweep SETTINGS --trees-only    # only the tree choices' trees and browser files (--no-browser: trees only)
+amtal sweep SETTINGS --plan          # every variant in order, and the new model fits each needs; runs nothing
+amtal sweep SETTINGS                 # every variant, run and judged in order (on the sweep's fractions)
+amtal sweep SETTINGS --full VARIANT  # a chosen variant on all cells, with seed copies, against the base
+amtal sweep SETTINGS --trees-only    # only the tree choices' trees and browser files (--no-browser: trees only)
 ```
 
 - **The grid.** Every combination of the declared alternatives is a variant. Anything not swept keeps its value from the settings file.
@@ -798,7 +798,7 @@ mtesc sweep SETTINGS --trees-only    # only the tree choices' trees and browser 
 - **Which tree next.** The settings' own `[tree] order` comes first, if it is one of the choices. After that, each next tree is the one farthest from all those already tried. The distance between two trees is 1 − (shared sources ÷ all sources of the two), plus 0.25 × the share of positions holding different sources. So the same sources in another order are close, but not equal. Ties are broken at random by `[sweep] seed`. A sweep stopped part way has tried the most varied trees.
 - **Names.** A variant is named `<name>__<tree>__<design>__<setting>=<value>…` (with `__sample<f>` after `<name>` when the sweep uses a fraction of the cells), with one part per swept tier. For example: `moma__stage+brain__plate__pseudogroups=300__agreement_power=0.75`. A number is written as short as it can be without losing digits (`1`, `0.5`, `0.1234561`), and two variants with the same name stop the sweep.
 - **Sharing.** Variants share the store. Any stage two variants share is made once: the calls, a tree, or the templates under several values of `agreement_power`. A variant already made is not run again. So a sweep can be stopped and restarted, and extending the grid runs only the new variants. `--plan` counts the model fits still to make, partition twins included, so you see the cost before starting.
-- **Judging.** With a `[benchmark]`, `mtesc sweep` runs `mtesc benchmark`: the base run and its seed copies first, then every variant in order, each judged in full (partition twins too).
+- **Judging.** With a `[benchmark]`, `amtal sweep` runs `amtal benchmark`: the base run and its seed copies first, then every variant in order, each judged in full (partition twins too).
 - **Outputs.** `runs/<name>__benchmarks/` holds:
   - `categories.tsv`: per variant and category, the metrics better, worse and within the floor against the base run ("Metric categories");
   - `summary.tsv`: one row per metric (with its category and target), one column per run, and `floor_log`;
@@ -807,24 +807,24 @@ mtesc sweep SETTINGS --trees-only    # only the tree choices' trees and browser 
 
   All four are rewritten after every run, so a sweep can be read part way. A variant that fails is recorded and the sweep goes on; for example, a design naming a missing column, or a tree whose drop_unlabeled sources never meet. Without a `[benchmark]`, `runs/<name>__sweep/variants.tsv` lists the variants run.
 - **A fraction of the cells.** `train_fraction` and `test_fraction` make every sweep run use a fixed sample of the cells, the base and its seed copies included, so all of them are compared on the same cells. Each cell gets a number between 0 and 1 from a hash of its h5 file and dataset, and is used when that number is below its split's fraction. A 25% sample therefore lies inside the 50% sample, and the sample is the same for every seed. Train cells outside the sample neither learn nor are embedded, and test cells outside it are not embedded (status `not sampled`). Holdout cells are always embedded. Sweep runs on a fraction are named `<name>__sample<train>[-<test>]__…`, so they never replace runs on all cells. The adaptive windows always come from all train cells, so every run shares the calls cache. Changing only the test fraction reuses everything up to the coefficients.
-- **The choice on all cells.** `mtesc sweep SETTINGS --full VARIANT …` reruns the named variants (as `variants.tsv` names them) on all cells. Each gets its own `seed_copies`, and the base on all cells runs with its seed copies alongside. Results go to `runs/<name>__full/`. Some settings interact with the number of cells, so a winner on a fraction should be confirmed here. A variant's floor here uses its own noise as well as the base's (see "Floors").
-- **Cleaning.** `mtesc clean` keeps the stages and the judging of every run folder, of every plain sweep (`runs/<name>__sweep/sweep.json`), the trees of `--trees-only` sweeps (`runs/<name>__sweep/trees.json`, a file of its own so a later plain sweep does not overwrite it) and every tree whose browser files are in a run folder (`runs/<name>/tree/tree_key.txt`, written by `mtesc tree`). A tree exported with `mtesc tree --out` elsewhere is not seen.
+- **The choice on all cells.** `amtal sweep SETTINGS --full VARIANT …` reruns the named variants (as `variants.tsv` names them) on all cells. Each gets its own `seed_copies`, and the base on all cells runs with its seed copies alongside. Results go to `runs/<name>__full/`. Some settings interact with the number of cells, so a winner on a fraction should be confirmed here. A variant's floor here uses its own noise as well as the base's (see "Floors").
+- **Cleaning.** `amtal clean` keeps the stages and the judging of every run folder, of every plain sweep (`runs/<name>__sweep/sweep.json`), the trees of `--trees-only` sweeps (`runs/<name>__sweep/trees.json`, a file of its own so a later plain sweep does not overwrite it) and every tree whose browser files are in a run folder (`runs/<name>/tree/tree_key.txt`, written by `amtal tree`). A tree exported with `amtal tree --out` elsewhere is not seen.
 
 ## BED files
 
-Every BED file mTESC reads, whether region sets, tree source files or builder inputs, is read by the same rules, following the GA4GH BED v1.0 specification (`src/mtesc/io/bed.py`):
+Every BED file AMTAL reads, whether region sets, tree source files or builder inputs, is read by the same rules, following the GA4GH BED v1.0 specification (`src/amtal/io/bed.py`):
 
 - Files may be plain or gzipped (`.gz`).
 - Lines that are empty, start with `#` (comments), or start with `track` or `browser` (UCSC header lines) are not data. They are accepted anywhere in the file.
-- Data lines have tab-separated fields: chromosome, start (0-based), end (excluded) and name, which mTESC reads as the label. Further fields are allowed and ignored. A `#` later in a line is part of its field, not a comment.
+- Data lines have tab-separated fields: chromosome, start (0-based), end (excluded) and name, which AMTAL reads as the label. Further fields are allowed and ignored. A `#` later in a line is part of its field, not a comment.
 - Starts and ends must be integers with 0 ≤ start ≤ end. A line with fewer than four tab-separated fields stops the run with the line number. If the line has four fields separated by spaces, the message says that BED fields are separated by tabs.
 - The label must not be empty or only spaces; a line that ends in a stray tab after the end (`chr1⇥0⇥100⇥`) stops the run. A file with no data lines stops it too.
 
-**File names.** Where mTESC names a BED file (the benchmark's region files and partitions, attribution's `--by file` chunks, deviation columns), the name is the file name without `.gz`, then without `.bed`: `markers.bed.gz` and `markers.bed` are both `markers`. Two files with the same name in one list stop the run.
+**File names.** Where AMTAL names a BED file (the benchmark's region files and partitions, attribution's `--by file` chunks, deviation columns), the name is the file name without `.gz`, then without `.bed`: `markers.bed.gz` and `markers.bed` are both `markers`. Two files with the same name in one list stop the run.
 
-**Provenance.** Every BED file mTESC writes begins with `#` lines that record what made it:
+**Provenance.** Every BED file AMTAL writes begins with `#` lines that record what made it:
 
-- the tool and mTESC version;
+- the tool and AMTAL version;
 - the date (UTC) and the command;
 - every setting, defaults included;
 - every input file, with the first 12 characters of its SHA-1 checksum.
@@ -834,22 +834,22 @@ The builders' outputs and the tree's `region_sets.bed` all carry these lines.
 When an input is itself a BED file with provenance lines, they are copied in after `input <name> > `. A chain of builders, such as `genes` → `relabel` → `filter`, therefore keeps its whole history in its last file:
 
 ```
-# made by: mtesc-regions filter (mTESC 0.1.0)
+# made by: amtal-regions filter (AMTAL 0.1.0)
 # setting labels: ['T', 'B']
 # input bed: .../programs/regions.bed (sha1 09e67dc0982b)
-# input bed > made by: mtesc-regions relabel (mTESC 0.1.0)
+# input bed > made by: amtal-regions relabel (AMTAL 0.1.0)
 # input bed > input mapping: .../programs.tsv (sha1 597d3b30f5dd)
-# input bed > input bed > made by: mtesc-regions genes (mTESC 0.1.0)
+# input bed > input bed > made by: amtal-regions genes (AMTAL 0.1.0)
 # input bed > input bed > setting features.use: ['tss', 'exon', 'intron']
 ```
 
-## Region builders (`mtesc-regions`)
+## Region builders (`amtal-regions`)
 
-Region builders are separate tools, run before mTESC. Each turns another kind of data into labelled BED files: BED files whose fourth column labels each region. A tree source can name such a file like any other partition (it needs no overlaps), and it can also serve as `[data] region_sets`. `markers` is the exception: its regions may overlap, so its file is for the deviation benchmarks (`[benchmark] deviations`), not the tree. The `partition` command is different: it makes a genome partition into two halves (see "Genome partitions"). Every builder is run the same way, with its own settings file:
+Region builders are separate tools, run before AMTAL. Each turns another kind of data into labelled BED files: BED files whose fourth column labels each region. A tree source can name such a file like any other partition (it needs no overlaps), and it can also serve as `[data] region_sets`. `markers` is the exception: its regions may overlap, so its file is for the deviation benchmarks (`[benchmark] deviations`), not the tree. The `partition` command is different: it makes a genome partition into two halves (see "Genome partitions"). Every builder is run the same way, with its own settings file:
 
 ```
-mtesc-regions BUILDER SETTINGS
-mtesc-regions --help              # lists the builders
+amtal-regions BUILDER SETTINGS
+amtal-regions --help              # lists the builders
 ```
 
 | builder | input | output |
@@ -860,11 +860,11 @@ mtesc-regions --help              # lists the builders
 | `filter` | a BED file and a list of label names | only the regions with those labels (`keep`), or only the others (`exclude`) |
 | `combine` | several labelled BED files, each with a rule (`first` or `combine`) | one labelled BED file without overlaps: the one file a tree source reads |
 | `cluster` | peak files (ChIP, ATAC; any number, or a labelled BED file whose labels are peak sets) and a reference genome | the genome's tiles labelled by clusters of which peak sets they overlap, without overlaps: a file a tree source can read, needing no hand-chosen labels |
-| `reference` | a genome FASTA | the `.npz` of CG positions and chromosome lengths that mTESC reads as a reference (takes arguments, not a settings file) |
+| `reference` | a genome FASTA | the `.npz` of CG positions and chromosome lengths that AMTAL reads as a reference (takes arguments, not a settings file) |
 | `coverage` | one or more BED files and a reference genome | a table of how many reference CGs each file, and each label, covers (takes arguments, not a settings file) |
 | `partition` | a reference genome (and a FASTA, GTF or table, for some methods) | a partition BED: the genome in two halves by chromosome size, CGs, gene coverage, a table, or blocks (see "Genome partitions"; takes arguments) |
 
-The code is in `src/mtesc/regions/`: one module per builder (`genes.py`, `relabel.py`, `markers.py`, `filter.py`, `combine.py`, `cluster.py`), `reference_npz.py` for the `reference` command, `coverage.py`, and `annotation.py`, which reads GTF and GFF3 files. The `partition` command is `src/mtesc/io/partition.py`, beside the runs that read partitions. BED files are read and written by `src/mtesc/io/bed.py`, which also turns per-CG labels into BED intervals.
+The code is in `src/amtal/regions/`: one module per builder (`genes.py`, `relabel.py`, `markers.py`, `filter.py`, `combine.py`, `cluster.py`), `reference_npz.py` for the `reference` command, `coverage.py`, and `annotation.py`, which reads GTF and GFF3 files. The `partition` command is `src/amtal/io/partition.py`, beside the runs that read partitions. BED files are read and written by `src/amtal/io/bed.py`, which also turns per-CG labels into BED intervals.
 
 ### Gene sets and programs from RNA data: two steps
 
@@ -874,8 +874,8 @@ A gene-set partition is made in two separate steps:
 2. **Gene → set** (`relabel`). Your table of genes and sets (RNA markers, expression programs, …) replaces each gene label in `genes.bed` with that gene's set. This is only a relabelling: which CGs belong to which gene stays exactly as step 1 made it.
 
 ```
-mtesc-regions genes genes.toml          # out = "genes/tss_exon_intron"
-mtesc-regions relabel programs.toml     # bed = "genes/tss_exon_intron/genes.bed", mapping = "programs.tsv"
+amtal-regions genes genes.toml          # out = "genes/tss_exon_intron"
+amtal-regions relabel programs.toml     # bed = "genes/tss_exon_intron/genes.bed", mapping = "programs.tsv"
 ```
 
 Because the steps are separate, one `genes.bed` can be relabelled by several gene-set tables, and one gene-set table can be applied to `genes.bed` files linked in different ways.
@@ -885,10 +885,10 @@ Because the steps are separate, one `genes.bed` can be relabelled by several gen
 The builder links each reference CG to one gene and writes the CGs labelled by gene.
 
 ```
-mtesc-regions genes SETTINGS
+amtal-regions genes SETTINGS
 ```
 
-`examples/genes.toml` is an example, and `src/mtesc/regions/genes.py` describes every setting.
+`examples/genes.toml` is an example, and `src/amtal/regions/genes.py` describes every setting.
 
 #### Terms
 
@@ -950,7 +950,7 @@ To test one choice:
 
 1. Write one settings file per variant, each with its own `out`, changing only that step.
 2. Run each and compare their `summary.txt` and their per-gene or per-label tables. These show which CGs the choice moves before any embedding is made.
-3. Point otherwise identical mTESC runs at each resulting BED file, giving each run its own `[run] name`.
+3. Point otherwise identical AMTAL runs at each resulting BED file, giving each run its own `[run] name`.
 
 The calls are read once and shared through the store. Each run therefore repeats only the stages from the tree onward, and the difference between the embeddings is the effect of that one choice.
 
@@ -959,10 +959,10 @@ The calls are read once and shared through the store. Each run therefore repeats
 The builder gives the regions of a BED file new labels through a mapping table. Its main use is the gene → set step: the input is `genes.bed` from `genes`, and the mapping is your table of genes and their sets or programs. It works on any labelled BED file, though, such as gene spans labelled by gene name.
 
 ```
-mtesc-regions relabel SETTINGS
+amtal-regions relabel SETTINGS
 ```
 
-`examples/relabel.toml` is an example, and `src/mtesc/regions/relabel.py` describes every setting.
+`examples/relabel.toml` is an example, and `src/amtal/regions/relabel.py` describes every setting.
 
 #### Terms
 
@@ -993,13 +993,13 @@ The output has no overlaps, so a tree source can read it as its file.
 
 ### `markers`: cell types' marker genes as gene bodies
 
-The builder turns the marker genes of a single-cell RNA analysis into regions for the deviation benchmarks (`[benchmark] deviations`). Each cell type's label covers the gene bodies of its marker genes. The premise is that gene-body CG methylation is higher where a gene is expressed, so a cell should be hypermethylated under its own type's label. The relation is real but moderate, so expect modest per-cell differences. (Methylation at non-CG sites behaves differently in neurons; mTESC reads CG only.)
+The builder turns the marker genes of a single-cell RNA analysis into regions for the deviation benchmarks (`[benchmark] deviations`). Each cell type's label covers the gene bodies of its marker genes. The premise is that gene-body CG methylation is higher where a gene is expressed, so a cell should be hypermethylated under its own type's label. The relation is real but moderate, so expect modest per-cell differences. (Methylation at non-CG sites behaves differently in neurons; AMTAL reads CG only.)
 
 ```
-mtesc-regions markers SETTINGS
+amtal-regions markers SETTINGS
 ```
 
-`examples/markers.toml` is an example, and `src/mtesc/regions/markers.py` describes every setting.
+`examples/markers.toml` is an example, and `src/amtal/regions/markers.py` describes every setting.
 
 #### Terms
 
@@ -1058,10 +1058,10 @@ Then list `regions.bed` in the run's `[benchmark] deviations`.
 The builder writes a BED file with only some of the input's regions, chosen by label. With `action = "keep"` it keeps the regions whose label is named. With `action = "exclude"` it keeps every other region. Regions and labels are written unchanged. For example, it can keep only some gene programs of a relabelled `genes.bed`, or exclude a catch-all label such as "other".
 
 ```
-mtesc-regions filter SETTINGS
+amtal-regions filter SETTINGS
 ```
 
-`examples/filter.toml` is an example, and `src/mtesc/regions/filter.py` describes every setting.
+`examples/filter.toml` is an example, and `src/amtal/regions/filter.py` describes every setting.
 
 | setting | default | what it sets |
 |---|---|---|
@@ -1090,7 +1090,7 @@ A tree source reads exactly one labelled BED file. `combine` makes that file fro
 For example, with Ziffra peaks first and stage regions second, a CG in an RG peak and an npc stage region is `ziffra:RG` under `first` and `ziffra:RG & stage:npc` under `combine`; a CG in the stage region alone is `stage:npc` under `first` and `none & stage:npc` under `combine`.
 
 ```
-mtesc-regions combine celltype.toml
+amtal-regions combine celltype.toml
 ```
 
 ```toml
@@ -1111,7 +1111,7 @@ Each file must have no overlapping intervals. `name` defaults to the file's name
 Choosing a tree source's labels by hand is the hard part of a feature tree: a few coarse labels may cover little of the genome, while crossing many peak files with each other (or with biotypes) gives tens of thousands of labels too small to use. `cluster` replaces that choice. Give it the peak files; it cuts the genome into tiles, records which peak sets each tile overlaps, and clusters the tiles by that pattern into a few dozen labels. Each label is a recurring pattern of overlap ("in RG peaks only", "in both upper- and deep-layer neuron peaks", "in distal enhancers and no cell type's peaks"), and the report says which.
 
 ```
-mtesc-regions cluster cluster.toml
+amtal-regions cluster cluster.toml
 ```
 
 ```toml
@@ -1151,14 +1151,14 @@ Outputs, in `out`:
 
 ### `reference`: a genome's CGs, saved once
 
-This command reads a genome FASTA once and saves its CG positions as an `.npz`. Reading the FASTA takes about a minute for hg38, while the `.npz` loads in seconds. Use the `.npz` wherever mTESC takes a reference: `[data] reference` in the settings of a run or a tree (`mtesc tree`), and `coverage --reference`.
+This command reads a genome FASTA once and saves its CG positions as an `.npz`. Reading the FASTA takes about a minute for hg38, while the `.npz` loads in seconds. Use the `.npz` wherever AMTAL takes a reference: `[data] reference` in the settings of a run or a tree (`amtal tree`), and `coverage --reference`.
 
 ```
-mtesc-regions reference hg38.fa.gz --out hg38_cgs.npz [--chromosomes chr1 chr2 ...] [--all-records]
+amtal-regions reference hg38.fa.gz --out hg38_cgs.npz [--chromosomes chr1 chr2 ...] [--all-records]
 ```
 
 - **Records kept.** By default, every record whose name has no `_`: the primary chromosomes, without alt, random, unplaced or decoy contigs. `--all-records` keeps all of them, and `--chromosomes` names exactly the records to keep. A run still uses only the autosomes unless `[data] chromosomes` says otherwise.
-- **CGs.** For each record, the 0-based position of the C of every CG on the + strand, the same positions mTESC finds when it reads the FASTA itself.
+- **CGs.** For each record, the 0-based position of the C of every CG on the + strand, the same positions AMTAL finds when it reads the FASTA itself.
 - **Lengths.** The `.npz` also stores each record's length, under reserved keys, and a `.chrom.sizes` file is written beside it. That way `coverage` can report genome shares, and the tree's bigBeds get exact chromosome sizes, without the FASTA.
 - **Switching references.** A run gives the same results with the FASTA or its `.npz`, but stage keys follow the reference file. Switching from one to the other therefore rebuilds the stages, including the calls cache.
 
@@ -1167,13 +1167,13 @@ mtesc-regions reference hg38.fa.gz --out hg38_cgs.npz [--chromosomes chr1 chr2 .
 This command measures how much of a reference genome's CGs one or more BED files cover, in total and, with `--by-label`, per label. It takes arguments rather than a settings file:
 
 ```
-mtesc-regions coverage A.bed [B.bed ...] --reference REF [--by-label] [--per-cell 0.01] [--out table.tsv]
+amtal-regions coverage A.bed [B.bed ...] --reference REF [--by-label] [--per-cell 0.01] [--out table.tsv]
 ```
 
 - `--reference` is the run's reference, a FASTA file or an `.npz` of CG positions.
-- The chromosomes are every chr<number> or <number> by default, as in a mtesc run. `--chromosomes` chooses others. Intervals on other chromosomes are counted and reported.
+- The chromosomes are every chr<number> or <number> by default, as in an amtal run. `--chromosomes` chooses others. Intervals on other chromosomes are counted and reported.
 - A CG is covered when its C lies inside an interval. Overlapping intervals are merged before counting, within a file for its total and within a label for that label's row, so nothing is counted twice.
-- Genome bp, used for `genome_pct` and `density_vs_genome`, comes from `--chrom-sizes`, else the FASTA, else an `.npz` made by `mtesc-regions reference` (which stores the sizes). With an `.npz` without stored sizes and no `--chrom-sizes`, those two columns are left empty.
+- Genome bp, used for `genome_pct` and `density_vs_genome`, comes from `--chrom-sizes`, else the FASTA, else an `.npz` made by `amtal-regions reference` (which stores the sizes). With an `.npz` without stored sizes and no `--chrom-sizes`, those two columns are left empty.
 
 | column | meaning |
 |---|---|
