@@ -3,7 +3,7 @@
 #   conda build conda-recipe -c conda-forge -c bioconda
 # The version is read from pyproject.toml. The optional pip extras "umap" and "leiden" are ordinary requirements
 # here, so `amtal plot` and `amtal leiden` work after a plain install. headway (for `amtal atlas`) has no conda
-# package: add it with pip.
+# package: add it with pip. Uploaded to the anaconda.org channel bskubi (anaconda upload --user bskubi FILE).
 {% set project = load_file_data("pyproject.toml", from_recipe_dir=False)["project"] %}
 
 package:

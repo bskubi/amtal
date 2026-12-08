@@ -36,15 +36,11 @@ The documentation is in [docs/](docs/index.md), one page per topic. It is built 
 ## Install
 
 ```
-git clone https://github.com/bskubi/amtal.git
-cd amtal
-mamba env create -f environment.yml
+mamba create -n amtal -c bskubi -c conda-forge -c bioconda amtal
 mamba activate amtal
 ```
 
-This downloads the code into a folder named `amtal` and makes an environment, also named `amtal`, with Python 3.12, AMTAL and every optional part.
-
-Installing with uv or pip, and the optional parts: [Install](docs/install.md).
+This makes an environment named `amtal` holding AMTAL and everything it needs. To install from source instead (to read or change the code), and for the optional parts: [Install](docs/install.md).
 
 ## Getting started
 
