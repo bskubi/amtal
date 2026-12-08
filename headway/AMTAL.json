@@ -8,16 +8,16 @@
   "url": "vscode://file{file}:{line}:{col}"
  },
  "desc": "Single cells embedded from their sparse CG methylation calls: region sets give pseudogroups of cells, the pseudogroups' profiles give genome-wide templates (cross-fitted by fold), and every cell is placed by its coefficients on the templates.",
- "built": "2026-12-07 17:51",
+ "built": "2026-12-07 18:37",
  "headway": "0.13.0",
- "built_at": "2026-12-07T17:51:09.186366",
+ "built_at": "2026-12-07T18:37:51.678715",
  "source": {
-  "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+  "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
   "git": {
-   "commit": "55cfb0023145fb581a4d49700c365517453687f8",
+   "commit": "87fd3fb8790f0f09be5f980b4b043c9540200322",
    "branch": "main",
-   "describe": "55cfb00-dirty",
-   "dirty": true
+   "describe": "87fd3fb",
+   "dirty": false
   }
  },
  "indices": [
@@ -28,7 +28,7 @@
    "desc": "a row of the cells table (train, test or holdout); the final embedding has the scored cells only",
    "varies": true,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 70,
@@ -64,7 +64,7 @@
    "desc": "a reference CG, from the reference genome",
    "varies": false,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 72,
@@ -96,7 +96,7 @@
    "desc": "a window of the calls cache: a stretch of CGs spanning less than `bp`, never crossing a break",
    "varies": false,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 73,
@@ -128,7 +128,7 @@
    "desc": "the model's unit: a window, or with bin_bp a tile of windows pooled by their start",
    "varies": false,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 75,
@@ -160,7 +160,7 @@
    "desc": "a set of genomic regions whose calls are pooled; a leaf of the feature tree or a label of the region-set table",
    "varies": true,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 76,
@@ -196,7 +196,7 @@
    "desc": "a component of the region-set embedding",
    "varies": true,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 78,
@@ -232,7 +232,7 @@
    "desc": "a k-means cluster of cells in the region-set embedding",
    "varies": false,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 79,
@@ -264,7 +264,7 @@
    "desc": "a learned direction; the kept ones (fold agreement at least agreement_min) are the templates",
    "varies": true,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 80,
@@ -300,7 +300,7 @@
    "desc": "one of two halves of the cells, 0 or 1, given in the cells table",
    "varies": false,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 82,
@@ -332,7 +332,7 @@
    "desc": "a source of the feature tree: one labelled BED file",
    "varies": false,
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 83,
@@ -372,7 +372,7 @@
     {
      "ref": "amtal.io.settings:Method.pseudogroups",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 115,
      "end": 115,
@@ -384,7 +384,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 87,
@@ -431,7 +431,7 @@
     {
      "ref": "amtal.io.settings:Method.agreement_min",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 116,
      "end": 116,
@@ -443,7 +443,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 89,
@@ -490,7 +490,7 @@
     {
      "ref": "amtal.io.settings:Method.agreement_power",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 117,
      "end": 117,
@@ -502,7 +502,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 91,
@@ -549,7 +549,7 @@
     {
      "ref": "amtal.io.settings:Method.ridge",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 118,
      "end": 118,
@@ -561,7 +561,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 94,
@@ -608,7 +608,7 @@
     {
      "ref": "amtal.io.settings:Method.bin_bp",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 119,
      "end": 119,
@@ -620,7 +620,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 96,
@@ -667,7 +667,7 @@
     {
      "ref": "amtal.io.settings:Method.region_set_pcs",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 120,
      "end": 120,
@@ -679,7 +679,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 98,
@@ -726,7 +726,7 @@
     {
      "ref": "amtal.io.settings:Method.max_templates",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 121,
      "end": 121,
@@ -738,7 +738,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 100,
@@ -785,7 +785,7 @@
     {
      "ref": "amtal.io.settings:Outputs.clusters",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 128,
      "end": 128,
@@ -797,7 +797,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 102,
@@ -844,7 +844,7 @@
     {
      "ref": "amtal.io.settings:Windows.bp",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 136,
      "end": 136,
@@ -856,7 +856,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 104,
@@ -903,7 +903,7 @@
     {
      "ref": "amtal.io.settings:Windows.delta",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 137,
      "end": 137,
@@ -915,7 +915,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 106,
@@ -962,7 +962,7 @@
     {
      "ref": "amtal.io.settings:Windows.dense",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 138,
      "end": 138,
@@ -974,7 +974,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 108,
@@ -1021,7 +1021,7 @@
     {
      "ref": "amtal.io.settings:Windows.dense_bp",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 139,
      "end": 139,
@@ -1033,7 +1033,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 110,
@@ -1080,7 +1080,7 @@
     {
      "ref": "amtal.io.settings:Windows.min_calls",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 140,
      "end": 140,
@@ -1092,7 +1092,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 113,
@@ -1139,7 +1139,7 @@
     {
      "ref": "amtal.io.settings:Windows.cells",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 141,
      "end": 141,
@@ -1151,7 +1151,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 115,
@@ -1198,7 +1198,7 @@
     {
      "ref": "amtal.io.settings:Tree.order",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 95,
      "end": 95,
@@ -1210,7 +1210,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 118,
@@ -1257,7 +1257,7 @@
     {
      "ref": "amtal.io.settings:Tree.min_cgs",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 96,
      "end": 96,
@@ -1269,7 +1269,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 121,
@@ -1316,7 +1316,7 @@
     {
      "ref": "amtal.io.settings:Run.seed",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 150,
      "end": 150,
@@ -1328,7 +1328,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 124,
@@ -1375,7 +1375,7 @@
     {
      "ref": "amtal.io.settings:Data.position_base",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 61,
      "end": 61,
@@ -1387,7 +1387,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 126,
@@ -1434,7 +1434,7 @@
     {
      "ref": "amtal.method.templates:BASELINE_PSEUDO#= 20.0",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 73,
      "end": 73,
@@ -1446,7 +1446,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 131,
@@ -1493,7 +1493,7 @@
     {
      "ref": "amtal.method.templates:RESIDUAL_PSEUDO#= 5.0",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 74,
      "end": 74,
@@ -1505,7 +1505,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 133,
@@ -1548,7 +1548,7 @@
     {
      "ref": "amtal.method.templates:LEARN_SHARE#= 0.5",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 75,
      "end": 75,
@@ -1560,7 +1560,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 134,
@@ -1607,7 +1607,7 @@
     {
      "ref": "amtal.method.templates:C_BOUND#= 15.0",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 76,
      "end": 76,
@@ -1619,7 +1619,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 136,
@@ -1666,7 +1666,7 @@
     {
      "ref": "amtal.method.templates:INTERCEPT_ROUNDS#= 6",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 77,
      "end": 77,
@@ -1678,7 +1678,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 138,
@@ -1725,7 +1725,7 @@
     {
      "ref": "amtal.method.templates:NEWTON_STEPS#= 3",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 78,
      "end": 78,
@@ -1737,7 +1737,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 140,
@@ -1780,7 +1780,7 @@
     {
      "ref": "amtal.method.embedding:REGION_SET_PSEUDO#= 5.0",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 45,
      "end": 45,
@@ -1792,7 +1792,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 142,
@@ -1835,7 +1835,7 @@
     {
      "ref": "amtal.method.embedding:INTERCEPT_PSEUDO#= 20.0",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 46,
      "end": 46,
@@ -1847,7 +1847,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 143,
@@ -1894,7 +1894,7 @@
     {
      "ref": "amtal.method.embedding:CLIP_SD#= 10.0",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 47,
      "end": 47,
@@ -1906,7 +1906,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 145,
@@ -1953,7 +1953,7 @@
     {
      "ref": "amtal.method.embedding:CONSTANT_SD#= 1e-8",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 48,
      "end": 48,
@@ -1965,7 +1965,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 147,
@@ -2012,7 +2012,7 @@
     {
      "ref": "amtal.method.embedding:KMEANS_INITS#= 10",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 49,
      "end": 49,
@@ -2024,7 +2024,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 149,
@@ -2067,7 +2067,7 @@
     {
      "ref": "amtal.method.embedding:EXACT_COLUMNS#= 5_000",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 50,
      "end": 50,
@@ -2079,7 +2079,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 151,
@@ -2128,7 +2128,7 @@
     {
      "ref": "amtal.calls.amethyst:cell_calls",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/amethyst.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/amethyst.py",
      "relpath": "amtal/calls/amethyst.py",
      "start": 42,
      "end": 64,
@@ -2140,7 +2140,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 157,
@@ -2193,7 +2193,7 @@
     {
      "ref": "amtal.io.reference:load_cgs",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/reference.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/reference.py",
      "relpath": "amtal/io/reference.py",
      "start": 97,
      "end": 121,
@@ -2205,7 +2205,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 160,
@@ -2258,7 +2258,7 @@
     {
      "ref": "amtal.io.cells:read",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/cells.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/cells.py",
      "relpath": "amtal/io/cells.py",
      "start": 54,
      "end": 94,
@@ -2270,7 +2270,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 162,
@@ -2323,7 +2323,7 @@
     {
      "ref": "amtal.io.cells:learns",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/cells.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/cells.py",
      "relpath": "amtal/io/cells.py",
      "start": 149,
      "end": 151,
@@ -2333,7 +2333,7 @@
     {
      "ref": "amtal.io.cells:read#== \"train\").alias(LEARNS)",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/cells.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/cells.py",
      "relpath": "amtal/io/cells.py",
      "start": 82,
      "end": 94,
@@ -2345,7 +2345,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 164,
@@ -2398,7 +2398,7 @@
     {
      "ref": "amtal.io.settings:Design.fold",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 72,
      "end": 72,
@@ -2410,7 +2410,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 167,
@@ -2461,7 +2461,7 @@
     {
      "ref": "amtal.io.settings:Design.keep",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 68,
      "end": 68,
@@ -2473,7 +2473,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 170,
@@ -2524,7 +2524,7 @@
     {
      "ref": "amtal.io.settings:Design.remove",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 69,
      "end": 69,
@@ -2536,7 +2536,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 174,
@@ -2587,7 +2587,7 @@
     {
      "ref": "amtal.io.settings:Design.fit_within",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 70,
      "end": 70,
@@ -2599,7 +2599,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 178,
@@ -2650,7 +2650,7 @@
     {
      "ref": "amtal.io.settings:Design.fit_on",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 71,
      "end": 71,
@@ -2662,7 +2662,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 182,
@@ -2713,7 +2713,7 @@
     {
      "ref": "amtal.io.settings:Data.region_sets",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 56,
      "end": 56,
@@ -2725,7 +2725,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 186,
@@ -2776,7 +2776,7 @@
     {
      "ref": "amtal.io.settings:Source",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/settings.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/settings.py",
      "relpath": "amtal/io/settings.py",
      "start": 83,
      "end": 89,
@@ -2788,7 +2788,7 @@
    "media": [],
    "kind": "scalar",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 190,
@@ -2842,7 +2842,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 200,
@@ -2892,7 +2892,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 209,
@@ -2939,7 +2939,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 227,
@@ -2985,7 +2985,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 238,
@@ -3031,7 +3031,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 247,
@@ -3077,7 +3077,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 252,
@@ -3123,7 +3123,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 274,
@@ -3170,7 +3170,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 286,
@@ -3216,7 +3216,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 300,
@@ -3262,7 +3262,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 310,
@@ -3309,7 +3309,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 321,
@@ -3355,7 +3355,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 336,
@@ -3401,7 +3401,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 349,
@@ -3448,7 +3448,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 356,
@@ -3491,7 +3491,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 367,
@@ -3534,7 +3534,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 389,
@@ -3585,7 +3585,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 420,
@@ -3631,7 +3631,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 434,
@@ -3681,7 +3681,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 446,
@@ -3728,7 +3728,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 459,
@@ -3775,7 +3775,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 465,
@@ -3825,7 +3825,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 485,
@@ -3879,7 +3879,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 487,
@@ -3930,7 +3930,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 502,
@@ -3977,7 +3977,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 509,
@@ -4024,7 +4024,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 510,
@@ -4075,7 +4075,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 519,
@@ -4121,7 +4121,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 521,
@@ -4171,7 +4171,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 532,
@@ -4221,7 +4221,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 534,
@@ -4268,7 +4268,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 535,
@@ -4319,7 +4319,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 544,
@@ -4373,7 +4373,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 557,
@@ -4423,7 +4423,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 566,
@@ -4474,7 +4474,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 573,
@@ -4524,7 +4524,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 575,
@@ -4575,7 +4575,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 367,
@@ -4618,7 +4618,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 381,
@@ -4661,7 +4661,7 @@
    "media": [],
    "kind": "matrix",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 389,
@@ -4711,7 +4711,7 @@
    "media": [],
    "kind": "vector",
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 603,
@@ -4763,7 +4763,7 @@
     {
      "ref": "amtal.method.tree:source_labels",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/tree.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/tree.py",
      "relpath": "amtal/method/tree.py",
      "start": 39,
      "end": 44,
@@ -4773,7 +4773,7 @@
     {
      "ref": "amtal.io.reference:labels_of_cgs",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/reference.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/reference.py",
      "relpath": "amtal/io/reference.py",
      "start": 134,
      "end": 150,
@@ -4804,7 +4804,7 @@
     "region_sets"
    ],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 202,
@@ -4873,7 +4873,7 @@
     {
      "ref": "amtal.method.tree:split_tree",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/tree.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/tree.py",
      "relpath": "amtal/method/tree.py",
      "start": 47,
      "end": 96,
@@ -4883,7 +4883,7 @@
     {
      "ref": "amtal.method.tree:build",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/tree.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/tree.py",
      "relpath": "amtal/method/tree.py",
      "start": 99,
      "end": 151,
@@ -4893,7 +4893,7 @@
     {
      "ref": "amtal.stages:tree",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 180,
      "end": 193,
@@ -4924,7 +4924,7 @@
     "region_sets"
    ],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 211,
@@ -4988,7 +4988,7 @@
     {
      "ref": "amtal.calls.amethyst:cell_calls",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/amethyst.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/amethyst.py",
      "relpath": "amtal/calls/amethyst.py",
      "start": 42,
      "end": 64,
@@ -4998,7 +4998,7 @@
     {
      "ref": "amtal.calls.amethyst:binary",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/amethyst.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/amethyst.py",
      "relpath": "amtal/calls/amethyst.py",
      "start": 32,
      "end": 39,
@@ -5027,7 +5027,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 229,
@@ -5090,7 +5090,7 @@
     {
      "ref": "amtal.method.windows:sample_rows",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 215,
      "end": 218,
@@ -5100,7 +5100,7 @@
     {
      "ref": "amtal.stages:breaks_sample",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 147,
      "end": 151,
@@ -5124,7 +5124,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 240,
@@ -5183,7 +5183,7 @@
     {
      "ref": "amtal.calls.amethyst:pooled",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/amethyst.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/amethyst.py",
      "relpath": "amtal/calls/amethyst.py",
      "start": 117,
      "end": 136,
@@ -5207,7 +5207,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 249,
@@ -5270,7 +5270,7 @@
     {
      "ref": "amtal.method.windows:find_breaks",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 89,
      "end": 101,
@@ -5280,7 +5280,7 @@
     {
      "ref": "amtal.method.windows:break_scores",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 35,
      "end": 52,
@@ -5290,7 +5290,7 @@
     {
      "ref": "amtal.method.windows:pick_breaks",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 55,
      "end": 71,
@@ -5323,7 +5323,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 254,
@@ -5387,7 +5387,7 @@
     {
      "ref": "amtal.method.windows:window_bins",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 112,
      "end": 125,
@@ -5397,7 +5397,7 @@
     {
      "ref": "amtal.method.windows:adaptive_windows",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 74,
      "end": 86,
@@ -5407,7 +5407,7 @@
     {
      "ref": "amtal.stages:Breaks.windows",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 202,
      "end": 204,
@@ -5440,7 +5440,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 276,
@@ -5503,7 +5503,7 @@
     {
      "ref": "amtal.calls.cache:_cell",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/cache.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/cache.py",
      "relpath": "amtal/calls/cache.py",
      "start": 48,
      "end": 59,
@@ -5513,7 +5513,7 @@
     {
      "ref": "amtal.calls.cache:build",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/cache.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/cache.py",
      "relpath": "amtal/calls/cache.py",
      "start": 62,
      "end": 73,
@@ -5523,7 +5523,7 @@
     {
      "ref": "amtal.stages:calls",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 258,
      "end": 267,
@@ -5547,7 +5547,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 288,
@@ -5607,7 +5607,7 @@
     {
      "ref": "amtal.stages:region_counts",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 281,
      "end": 329,
@@ -5617,7 +5617,7 @@
     {
      "ref": "amtal.io.reference:labels_of_cgs",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/reference.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/reference.py",
      "relpath": "amtal/io/reference.py",
      "start": 134,
      "end": 150,
@@ -5627,7 +5627,7 @@
     {
      "ref": "amtal.io.reference:read_intervals",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/io/reference.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/io/reference.py",
      "relpath": "amtal/io/reference.py",
      "start": 125,
      "end": 131,
@@ -5651,7 +5651,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 302,
@@ -5710,7 +5710,7 @@
     {
      "ref": "amtal.method.windows:snap",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 148,
      "end": 158,
@@ -5720,7 +5720,7 @@
     {
      "ref": "amtal.method.windows:snap_windows",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 129,
      "end": 145,
@@ -5749,7 +5749,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 312,
@@ -5812,7 +5812,7 @@
     {
      "ref": "amtal.method.windows:count_snapped",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 161,
      "end": 180,
@@ -5822,7 +5822,7 @@
     {
      "ref": "amtal.stages:region_counts#counted = ",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 315,
      "end": 316,
@@ -5846,7 +5846,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 323,
@@ -5908,7 +5908,7 @@
     {
      "ref": "amtal.method.embedding:region_set_values",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 77,
      "end": 88,
@@ -5918,7 +5918,7 @@
     {
      "ref": "amtal.method.templates:fit_intercepts",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 167,
      "end": 195,
@@ -5955,7 +5955,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 338,
@@ -6019,7 +6019,7 @@
     {
      "ref": "amtal.method.embedding:cell_intercepts",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 53,
      "end": 74,
@@ -6048,7 +6048,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 351,
@@ -6113,7 +6113,7 @@
     {
      "ref": "amtal.method.embedding:region_set_values",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 77,
      "end": 88,
@@ -6142,7 +6142,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 357,
@@ -6207,7 +6207,7 @@
     {
      "ref": "amtal.method.embedding:scale",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 101,
      "end": 113,
@@ -6217,7 +6217,7 @@
     {
      "ref": "amtal.method.embedding:train_mean_sd",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 91,
      "end": 98,
@@ -6250,7 +6250,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 368,
@@ -6318,7 +6318,7 @@
     {
      "ref": "amtal.method.correction:correct",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 200,
      "end": 203,
@@ -6328,7 +6328,7 @@
     {
      "ref": "amtal.method.correction:Correction.apply",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 158,
      "end": 173,
@@ -6338,7 +6338,7 @@
     {
      "ref": "amtal.method.correction:BlockFit.effects",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 120,
      "end": 125,
@@ -6348,7 +6348,7 @@
     {
      "ref": "amtal.method.correction:BlockFit",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 92,
      "end": 125,
@@ -6358,7 +6358,7 @@
     {
      "ref": "amtal.method.correction:fitting_cells",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 82,
      "end": 89,
@@ -6368,7 +6368,7 @@
     {
      "ref": "amtal.method.embedding:prepare",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 156,
      "end": 164,
@@ -6417,7 +6417,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 393,
@@ -6482,7 +6482,7 @@
     {
      "ref": "amtal.method.embedding:pca",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 129,
      "end": 139,
@@ -6492,7 +6492,7 @@
     {
      "ref": "amtal.stages:region_embedding",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 343,
      "end": 355,
@@ -6525,7 +6525,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 422,
@@ -6591,7 +6591,7 @@
     {
      "ref": "amtal.method.embedding:kmeans",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 142,
      "end": 153,
@@ -6601,7 +6601,7 @@
     {
      "ref": "amtal.stages:pseudogroups",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 364,
      "end": 368,
@@ -6630,7 +6630,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 435,
@@ -6693,7 +6693,7 @@
     {
      "ref": "amtal.calls.cache:Calls",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/cache.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/cache.py",
      "relpath": "amtal/calls/cache.py",
      "start": 154,
      "end": 202,
@@ -6703,7 +6703,7 @@
     {
      "ref": "amtal.method.windows:model_bins",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/windows.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/windows.py",
      "relpath": "amtal/method/windows.py",
      "start": 193,
      "end": 212,
@@ -6713,7 +6713,7 @@
     {
      "ref": "amtal.stages:kept_windows",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 245,
      "end": 255,
@@ -6742,7 +6742,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 448,
@@ -6805,7 +6805,7 @@
     {
      "ref": "amtal.calls.cache:Calls.row",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/calls/cache.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/calls/cache.py",
      "relpath": "amtal/calls/cache.py",
      "start": 193,
      "end": 202,
@@ -6829,7 +6829,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 461,
@@ -6890,7 +6890,7 @@
     {
      "ref": "amtal.stages:profiles",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 388,
      "end": 408,
@@ -6900,7 +6900,7 @@
     {
      "ref": "amtal.method.profiles:pooled",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/profiles.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/profiles.py",
      "relpath": "amtal/method/profiles.py",
      "start": 32,
      "end": 39,
@@ -6910,7 +6910,7 @@
     {
      "ref": "amtal.stages:_sum_pseudogroup",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 535,
      "end": 545,
@@ -6934,7 +6934,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 467,
@@ -7000,7 +7000,7 @@
     {
      "ref": "amtal.method.templates:fit_intercepts",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 167,
      "end": 195,
@@ -7010,7 +7010,7 @@
     {
      "ref": "amtal.method.templates:_b_steps",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 120,
      "end": 132,
@@ -7020,7 +7020,7 @@
     {
      "ref": "amtal.method.templates:_d_terms",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 111,
      "end": 117,
@@ -7053,7 +7053,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 489,
@@ -7122,7 +7122,7 @@
     {
      "ref": "amtal.method.templates:_residuals",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 135,
      "end": 139,
@@ -7151,7 +7151,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 503,
@@ -7219,7 +7219,7 @@
     {
      "ref": "amtal.method.templates:_centre_part",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 142,
      "end": 144,
@@ -7229,7 +7229,7 @@
     {
      "ref": "amtal.method.templates:_gram_part",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 147,
      "end": 150,
@@ -7239,7 +7239,7 @@
     {
      "ref": "amtal.method.templates:fit#centre = sum",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 219,
      "end": 222,
@@ -7263,7 +7263,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 511,
@@ -7328,7 +7328,7 @@
     {
      "ref": "amtal.method.templates:fit#gram = sum..vk = v[:, :K]",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 224,
      "end": 228,
@@ -7338,7 +7338,7 @@
     {
      "ref": "amtal.method.templates:fit#K = min(max_templates",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 212,
      "end": 251,
@@ -7367,7 +7367,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 523,
@@ -7433,7 +7433,7 @@
     {
      "ref": "amtal.method.templates:fit#dot, sq0, sq1 = ..\"pseudogroup_scores\"",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 230,
      "end": 242,
@@ -7457,7 +7457,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 537,
@@ -7517,7 +7517,7 @@
     {
      "ref": "amtal.method.templates:_loadings_part",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 161,
      "end": 163,
@@ -7527,7 +7527,7 @@
     {
      "ref": "amtal.method.templates:fit#step 6 per fold",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 243,
      "end": 250,
@@ -7551,7 +7551,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 546,
@@ -7614,7 +7614,7 @@
     {
      "ref": "amtal.method.templates:ridge_penalty",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 273,
      "end": 284,
@@ -7624,7 +7624,7 @@
     {
      "ref": "amtal.method.templates:model",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 268,
      "end": 270,
@@ -7657,7 +7657,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 559,
@@ -7726,7 +7726,7 @@
     {
      "ref": "amtal.method.templates:cell_level",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 287,
      "end": 312,
@@ -7759,7 +7759,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 568,
@@ -7831,7 +7831,7 @@
     {
      "ref": "amtal.method.templates:coefficients",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 315,
      "end": 321,
@@ -7841,7 +7841,7 @@
     {
      "ref": "amtal.method.templates:ridge_solve",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 324,
      "end": 345,
@@ -7851,7 +7851,7 @@
     {
      "ref": "amtal.method.templates:score_cell",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/templates.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/templates.py",
      "relpath": "amtal/method/templates.py",
      "start": 348,
      "end": 355,
@@ -7861,7 +7861,7 @@
     {
      "ref": "amtal.stages:_score",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 556,
      "end": 567,
@@ -7902,7 +7902,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 577,
@@ -7971,7 +7971,7 @@
     {
      "ref": "amtal.method.embedding:scale",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 101,
      "end": 113,
@@ -7981,7 +7981,7 @@
     {
      "ref": "amtal.method.embedding:train_mean_sd",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 91,
      "end": 98,
@@ -8014,7 +8014,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 368,
@@ -8078,7 +8078,7 @@
     {
      "ref": "amtal.method.embedding:weigh",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 121,
      "end": 126,
@@ -8088,7 +8088,7 @@
     {
      "ref": "amtal.method.embedding:agreement_weight",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 116,
      "end": 118,
@@ -8112,7 +8112,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 382,
@@ -8176,7 +8176,7 @@
     {
      "ref": "amtal.method.correction:correct",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 200,
      "end": 203,
@@ -8186,7 +8186,7 @@
     {
      "ref": "amtal.method.correction:Correction.apply",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 158,
      "end": 173,
@@ -8196,7 +8196,7 @@
     {
      "ref": "amtal.method.correction:BlockFit.effects",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 120,
      "end": 125,
@@ -8206,7 +8206,7 @@
     {
      "ref": "amtal.method.correction:BlockFit",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 92,
      "end": 125,
@@ -8216,7 +8216,7 @@
     {
      "ref": "amtal.method.correction:fitting_cells",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/correction.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/correction.py",
      "relpath": "amtal/method/correction.py",
      "start": 82,
      "end": 89,
@@ -8226,7 +8226,7 @@
     {
      "ref": "amtal.method.embedding:prepare",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 156,
      "end": 164,
@@ -8275,7 +8275,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "prepare",
     "line": 393,
@@ -8341,7 +8341,7 @@
     {
      "ref": "amtal.method.embedding:kmeans",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/method/embedding.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/method/embedding.py",
      "relpath": "amtal/method/embedding.py",
      "start": 142,
      "end": 153,
@@ -8351,7 +8351,7 @@
     {
      "ref": "amtal.stages:clusters",
      "ok": true,
-     "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/stages.py",
+     "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/stages.py",
      "relpath": "amtal/stages.py",
      "start": 506,
      "end": 514,
@@ -8380,7 +8380,7 @@
    "condition_tex": null,
    "condition_on": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 605,
@@ -8437,7 +8437,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 198,
@@ -8466,7 +8466,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 225,
@@ -8495,7 +8495,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 272,
@@ -8524,7 +8524,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 298,
@@ -8553,7 +8553,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 334,
@@ -8582,7 +8582,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 432,
@@ -8611,7 +8611,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 445,
@@ -8640,7 +8640,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 478,
@@ -8669,7 +8669,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 555,
@@ -8698,7 +8698,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 596,
@@ -8727,7 +8727,7 @@
    "was": [],
    "media": [],
    "decl": {
-    "file": "/home/ccagent/compare_mouse_genome_annotations/template-mC/src/amtal/spec/graphspec.py",
+    "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
     "relpath": "amtal/spec/graphspec.py",
     "function": "spec",
     "line": 602,
