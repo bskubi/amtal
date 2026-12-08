@@ -1,0 +1,58 @@
+# The conda package of AMTAL. Built from this repository's last commit (not the working folder), so commit first.
+# From the package folder, in an environment with conda-build:
+#   conda build conda-recipe -c conda-forge -c bioconda
+# The version is read from pyproject.toml. The optional pip extras "umap" and "leiden" are ordinary requirements
+# here, so `amtal plot` and `amtal leiden` work after a plain install. headway (for `amtal atlas`) has no conda
+# package: add it with pip.
+{% set project = load_file_data("pyproject.toml", from_recipe_dir=False)["project"] %}
+
+package:
+  name: amtal
+  version: {{ project["version"] }}
+
+source:
+  git_url: ..
+
+build:
+  number: 0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+  entry_points:
+    - amtal = amtal.cli:main
+    - amtal-regions = amtal.regions.cli:main
+
+requirements:
+  host:
+    - python >=3.12,<3.14
+    - pip
+    - setuptools >=68
+  run:
+    - python >=3.12,<3.14            # pybigtools has no build for 3.14+ yet
+    - numpy >=1.26
+    - scipy >=1.11
+    - polars >=1.0
+    - scikit-learn >=1.4
+    - h5py >=3.9
+    - pybigtools >=0.3               # bioconda
+    - psutil >=5.9
+    - umap-learn >=0.5
+    - matplotlib-base >=3.8
+    - leidenalg >=0.10
+    - python-igraph >=0.11
+
+test:
+  imports:
+    - amtal
+    - amtal.pipeline
+    - amtal.regions.cli
+  commands:
+    - amtal --help
+    - amtal-regions --help
+
+about:
+  summary: Single-cell CG methylation embedded on templates learned from pseudogroups of cells
+  description: |
+    AMTAL (Annotation-guided Methylation Template Axes for Left-out cells) embeds single cells from their sparse
+    CG methylation calls: region sets from a feature tree of labelled regions, pseudogroups of cells, genome-wide
+    methylation templates learned from the pseudogroups, and each cell's coefficients on templates fitted from
+    the other fold of cells.
