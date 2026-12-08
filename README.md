@@ -35,16 +35,16 @@ The documentation is in [docs/](docs/index.md), one page per topic. It is built 
 
 ## Install
 
-With conda or mamba, from this folder:
-
 ```
+git clone https://github.com/bskubi/amtal.git
+cd amtal
 mamba env create -f environment.yml
 mamba activate amtal
 ```
 
-This makes an environment named `amtal` with Python 3.12 and AMTAL installed in editable mode with every optional part.
+This downloads the code into a folder named `amtal` and makes an environment, also named `amtal`, with Python 3.12, AMTAL and every optional part.
 
-Other ways to install, and the optional parts: [Install](docs/install.md).
+Installing with uv or pip, and the optional parts: [Install](docs/install.md).
 
 ## Getting started
 
