@@ -8,8 +8,8 @@ value, and the design (kept and removed factors, fit_within, fit_on) and the fea
 from it. spec() uses the settings' defaults; G = spec() is what `headway check amtal.spec.graphspec` reads. A sweep
 variant built as its own headway version (keys such as {"pseudogroups": 10}) is then checked against its own values.
 
-Symbols follow the README ("The method"). A quantity with one copy per fold carries the fold as a superscript,
-b^(f)_j; the README's A_0 and A_1 are A^(0) and A^(1). Cell i is in fold f_i and is scored with the model of fold
+Symbols follow docs/method.md. A quantity with one copy per fold carries the fold as a superscript,
+b^(f)_j; its A_0 and A_1 are A^(0) and A^(1). Cell i is in fold f_i and is scored with the model of fold
 1 - f_i. Settings are named as in the settings file: the spec's setting keys are the setting names
 (pseudogroups, agreement_min, ..., bp, delta, ...).
 """
@@ -475,7 +475,7 @@ def spec(s: Settings | None = None) -> Headway:
 
     # ================= stage: model =================
     MO = "model"
-    G.group(MO, "model", "The templates, learned from the two folds' profiles. Cross-fitting (README): what comes "
+    G.group(MO, "model", "The templates, learned from the two folds' profiles. Cross-fitting (docs/method.md): what comes "
             "from the other fold only is a cell's bin intercepts $b_j$ and loading values $L_{jk}$, fitted from the "
             "other fold's profiles. What uses both folds: the directions $V$ and which templates are kept (from "
             "$A^{(0)\\top} A^{(0)} + A^{(1)\\top} A^{(1)}$ and the agreement), and the pseudogroups, clustered on all "
@@ -579,7 +579,7 @@ def spec(s: Settings | None = None) -> Headway:
          r"\sigma\big(b^{(1-f_i)}_j + c_i\big) - \sum_k z_k L^{(1-f_i)}_{jk}\Big)^2 + \sum_k P^{(1-f_i)}_k z_k^2 \\ "
          r"&= \big(L^\top N_i L + \operatorname{diag}(P)\big)^{-1} L^\top N_i\, \xi_i \end{aligned}",
          "A weighted ridge regression without intercept of the cell's departures from its level-shifted intercepts on "
-         "the other fold's loadings, over the bins it covers ($P_k = \\lambda s_k^2$, so the penalty is the README's "
+         "the other fold's loadings, over the bins it covers ($P_k = \\lambda s_k^2$, so the penalty is docs/method.md's "
          "$\\lambda \\sum_k s_k^2 z_{ik}^2$). Solved from the normal equations by Cholesky (the matrix is positive "
          "definite when every $P_k > 0$); otherwise as ordinary least squares with one extra row $\\sqrt{P_k}$ per "
          "template.",

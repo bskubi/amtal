@@ -1,4 +1,4 @@
-# An example run (every setting: README.md, "Settings"). Cells come from several samples processed on several
+# An example run (every setting: docs/settings.md). Cells come from several samples processed on several
 # plates in two batches; plate effects are removed, differences between timepoints kept.
 [data]
 cells = "cells.tsv"                  # columns: h5, dataset, split, fold, timepoint, plate, batch, ...

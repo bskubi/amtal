@@ -133,14 +133,20 @@ def test_builder_settings_reject_path(tmp_path) -> None:
     assert s.reference is None and s.chromosomes is None and s.path == path
 
 
-README = Path(__file__).resolve().parents[1] / "README.md"
+DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 
-def readme_part(start: str, end: str = r"^#") -> str:
-    """The README's text from the line matching start (a regex) up to the next line matching end."""
+def docs_text() -> str:
+    """Every documentation page, joined (the settings tables are in settings.md, benchmarks.md, sweeps.md and
+    leiden.md)."""
+    return "\n".join(p.read_text() for p in sorted(DOCS.glob("*.md")))
+
+
+def docs_part(start: str, end: str = r"^#") -> str:
+    """The documentation's text from the line matching start (a regex) up to the next line matching end."""
     import re
-    m = re.search(rf"^{start}[^\n]*\n(.*?)(?={end})", README.read_text(), re.S | re.M)
-    assert m, f"README.md: no part starting {start!r}"
+    m = re.search(rf"^{start}[^\n]*\n(.*?)(?={end})", docs_text(), re.S | re.M)
+    assert m, f"docs: no part starting {start!r}"
     return m.group(1)
 
 
@@ -160,7 +166,7 @@ def table_rows(text: str) -> dict[str, str]:
 
 
 def written_default(f) -> str:
-    """A dataclass field's default as the README's tables write it."""
+    """A dataclass field's default as the documentation's tables write it."""
     import dataclasses
     if f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING:
         return "(required)"
@@ -183,8 +189,8 @@ DESCRIBED = {("data", "cells"): "(required by every command but `tree`)",
              ("benchmark", "pool"): "`train`, `test`"}
 
 
-def test_readme_lists_every_setting() -> None:
-    """README.md's settings tables have one row for every field of [data], [design], [method], [tree], [windows],
+def test_docs_list_every_setting() -> None:
+    """The documentation's settings tables have one row for every field of [data], [design], [method], [tree], [windows],
     [run] and [benchmark], with the dataclass's default (each table read up to the next heading, by its rows only);
     the [leiden] defaults block equals the Leiden dataclass; the [sweep] example names every setting of its own."""
     import dataclasses
@@ -194,23 +200,23 @@ def test_readme_lists_every_setting() -> None:
     for name, cls, internal in (("data", S.Data, ()), ("design", S.Design, ()), ("method", S.Method, ()),
                                 ("tree", S.Tree, ("sources",)), ("windows", S.Windows, ()), ("run", S.Run, ()),
                                 ("benchmark", S.Benchmark, ("metrics", "inferred"))):
-        rows = table_rows(readme_part(rf"### `\[{name}\]`"))
+        rows = table_rows(docs_part(rf"## `\[{name}\]`"))
         fields = [f for f in dataclasses.fields(cls) if f.name not in internal]
-        assert sorted(rows) == sorted(f.name for f in fields), f"README.md [{name}]: rows {sorted(rows)}"
+        assert sorted(rows) == sorted(f.name for f in fields), f"docs [{name}]: rows {sorted(rows)}"
         for f in fields:
             want = DESCRIBED.get((name, f.name), written_default(f))
-            assert rows[f.name] == want, f"README.md [{name}] {f.name}: default {rows[f.name]!r}, the code's {want!r}"
-    text = README.read_text()
+            assert rows[f.name] == want, f"docs [{name}] {f.name}: default {rows[f.name]!r}, the code's {want!r}"
+    text = docs_text()
     block = re.search(r"```toml\n(\[leiden\].*?)```", text, re.S)
-    assert block, "README.md: no [leiden] defaults block"
+    assert block, "docs: no [leiden] defaults block"
     leiden = tomllib.loads(block.group(1))["leiden"]
     assert {k: tuple(v) if isinstance(v, list) else v for k, v in leiden.items()} == dataclasses.asdict(S.Leiden()), \
-        "README.md: the [leiden] defaults block differs from settings.Leiden"
+        "docs: the [leiden] defaults block differs from settings.Leiden"
     block = re.search(r"```toml\n(\[sweep\].*?)```", text, re.S)
-    assert block, "README.md: no [sweep] defaults block"
+    assert block, "docs: no [sweep] defaults block"
     sweep = block.group(1)
     for cls, internal in ((S.Sweep, ("trees", "designs", "slow", "fast")), (S.SweepTrees, ()),
                           (S.SweepDesign, ())):
         missing = [f.name for f in dataclasses.fields(cls) if f.name not in internal
                    and not re.search(rf"^{f.name} =|\b{f.name}\b", sweep, re.M)]
-        assert not missing, f"README.md: the [sweep] example does not name {missing}"
+        assert not missing, f"docs: the [sweep] example does not name {missing}"

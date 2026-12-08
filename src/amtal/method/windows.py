@@ -3,7 +3,7 @@
 The calls cache counts each cell's calls per window. Windows are the bp tiling (default 200 bp) restarted at breaks,
 places where methylation changes sharply, so that no window mixes CGs on either side of such a change. Region sets
 are then snapped to whole windows, so a region set's counts are sums over cache windows, and a new region-set table
-costs no pass over the h5 files. Why windows rather than plain tiles: README, "Adaptive windows".
+costs no pass over the h5 files. Why windows rather than plain tiles: docs/adaptive-windows.md.
 
 Terms (the settings are [windows] ones)
   pooled level   per CG, the methylated calls over the calls of up to `cells` train cells (drawn with a fixed seed,

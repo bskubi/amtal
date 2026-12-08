@@ -214,8 +214,8 @@ def noise_sd(values) -> float | None:
 
 def category_table(long: pl.DataFrame, base: str, seeds: list[str] | None, runs: list[str],
                    own_seeds: dict[str, list[str]] | None = None) -> pl.DataFrame:
-    """Per run and category: how many metrics are better, worse or within the floor than in the base run (README
-    "Metric categories" and "Floors").
+    """Per run and category: how many metrics are better, worse or within the floor than in the base run
+    (docs/benchmarks.md, "Metric categories" and "Floors").
       difference  score_of(run) - score_of(base), scores from metric_score (equal: -|log v|, above: log v,
                   below: -log v)
       noise       a run's noise in a metric is noise_sd of log v (signed, for every target) over the run and its seed

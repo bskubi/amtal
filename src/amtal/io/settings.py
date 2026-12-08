@@ -1,6 +1,6 @@
 """A run's settings file (TOML), read into frozen dataclasses: one per section.
 
-README.md ("Settings", "Sweeps", "Benchmarks", "Comparing embedding methods", "Leiden clustering") lists every
+The documentation (docs/settings.md, sweeps.md, benchmarks.md, leiden.md) lists every
 setting with its default and meaning; the dataclasses below hold the same settings, each with a short comment. A
 minimal settings file:
 

@@ -1,4 +1,4 @@
-"""Tests of the method's two guarantees on which cells fit what (README, "Cross-fitting"): every cell is scored on
+"""Tests of the method's two guarantees on which cells fit what (docs/method.md, "Cross-fitting"): every cell is scored on
 the model of the fold it is not in, and only train cells enter any fitted quantity (region-set intercepts, the
 scale's means and sds, the correction, the principal components, k-means and the profiles).
 

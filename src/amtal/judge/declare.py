@@ -56,7 +56,7 @@ partition, no region embedding, no half-cells) is reported as "not available" wi
 metric that fails is recorded as failed and the others go on.
 
 Built-in metrics are made from the [benchmark] roles (builtin()), unless builtin_metrics = false; declared metrics
-are added. See README "Benchmarks".
+are added. See docs/benchmarks.md.
 """
 import re
 from collections.abc import Sequence
@@ -65,7 +65,7 @@ from dataclasses import dataclass
 TARGETS = ("equal", "above", "below")
 KEYS = {"name", "group", "category", "within", "relation", "target", "by", "table", "k"}
 DEVIATION = "deviation"       # set by builtin() on a deviation metric, never declared: (file, what, shuffled copy)
-# The built-in groups' categories (README "Metric categories"). The group "sensitivity" is not here: its category
+# The built-in groups' categories (docs/benchmarks.md, "Metric categories"). The group "sensitivity" is not here: its category
 # depends on the file (biological for regions_should, technical for regions_shouldnt) and is set in builtin().
 # [benchmark] categories re-files a group.
 CATEGORIES = {"within_unit_mixing": "technical", "replicate_units": "technical", "nuisance": "technical",
@@ -175,7 +175,7 @@ def builtin(b, partitions: Sequence[str], split_blocks: Sequence[str], should: S
             shouldnt: Sequence[str] = (), deviations: dict[str, list[str]] | None = None,
             shuffles: int = 0, split: str | None = None) -> list[dict]:
     """The metrics made from the [benchmark] roles (b: settings.Benchmark): the integration, biology, reproducibility,
-    nuisance, split-cell, shared-departure, spread and deviation metrics (README "Benchmarks"). deviations: {file
+    nuisance, split-cell, shared-departure, spread and deviation metrics (docs/benchmarks.md). deviations: {file
     name: its labels} (deviations.declared_labels); shuffles: the shuffled copies of each ([benchmark]
     deviation_shuffles), whose metrics are made too and compared with the file's by report.shuffle_contrasts; split: the
     split column ([design] split), for the spread of judged cells against train cells. Every metric on the cells

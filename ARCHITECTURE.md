@@ -1,6 +1,6 @@
 # AMTAL: how the code is organised
 
-The README explains what AMTAL does and every setting. This page is the map of the code: the layers it is built in, how data flows through a run, where each stage lives, and one line per module. Start here to find your way around; open a module's own docstring for the details.
+The documentation (`docs/`) explains what AMTAL does and every setting. This page is the map of the code: the layers it is built in, how data flows through a run, where each stage lives, and one line per module. Start here to find your way around; open a module's own docstring for the details.
 
 ## Layers
 
@@ -63,7 +63,7 @@ Each stage is one function in `stages.py`, named after the stage, which calls th
 | embedding | `method/embedding.py`, `method/correction.py` | `Embedding` | the coefficients corrected and weighted by agreement: the final embedding |
 | clusters | `method/embedding.py` | `Clusters` | k-means of the final embedding (`[outputs] clusters`) |
 
-To watch a stage work rather than read it, take its tour (README, "Tours of the code"): `tests/test_tour_*.py` walk through the calls, windows, tree, region sets, correction, template model, scoring, final embedding, a whole run, the metric engine and the combine and cluster builders, each on a small made-up example under the debugger.
+To watch a stage work rather than read it, take its tour (`docs/tours.md`): `tests/test_tour_*.py` walk through the calls, windows, tree, region sets, correction, template model, scoring, final embedding, a whole run, the metric engine and the combine and cluster builders, each on a small made-up example under the debugger.
 
 ## Modules
 

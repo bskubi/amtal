@@ -8,16 +8,16 @@
   "url": "vscode://file{file}:{line}:{col}"
  },
  "desc": "Single cells embedded from their sparse CG methylation calls: region sets give pseudogroups of cells, the pseudogroups' profiles give genome-wide templates (cross-fitted by fold), and every cell is placed by its coefficients on the templates.",
- "built": "2026-12-07 18:37",
+ "built": "2026-12-07 23:52",
  "headway": "0.13.0",
- "built_at": "2026-12-07T18:37:51.678715",
+ "built_at": "2026-12-07T23:52:25.714506",
  "source": {
   "file": "/home/ccagent/compare_mouse_genome_annotations/amtal/src/amtal/spec/graphspec.py",
   "git": {
-   "commit": "87fd3fb8790f0f09be5f980b4b043c9540200322",
+   "commit": "8b8fbb039eb7e36e86df300729c77ce9c641cd9c",
    "branch": "main",
-   "describe": "87fd3fb",
-   "dirty": false
+   "describe": "8b8fbb0-dirty",
+   "dirty": true
   }
  },
  "indices": [
@@ -7814,7 +7814,7 @@
    "key": "coefficients",
    "label": "coefficients",
    "tex": "\\begin{aligned} z_{i\\cdot} &= \\operatorname{argmin}_{z} \\sum_j n_{ij} \\Big(\\frac{m_{ij}}{n_{ij}} - \\sigma\\big(b^{(1-f_i)}_j + c_i\\big) - \\sum_k z_k L^{(1-f_i)}_{jk}\\Big)^2 + \\sum_k P^{(1-f_i)}_k z_k^2 \\\\ &= \\big(L^\\top N_i L + \\operatorname{diag}(P)\\big)^{-1} L^\\top N_i\\, \\xi_i \\end{aligned}",
-   "desc": "A weighted ridge regression without intercept of the cell's departures from its level-shifted intercepts on the other fold's loadings, over the bins it covers ($P_k = \\lambda s_k^2$, so the penalty is the README's $\\lambda \\sum_k s_k^2 z_{ik}^2$). Solved from the normal equations by Cholesky (the matrix is positive definite when every $P_k > 0$); otherwise as ordinary least squares with one extra row $\\sqrt{P_k}$ per template.",
+   "desc": "A weighted ridge regression without intercept of the cell's departures from its level-shifted intercepts on the other fold's loadings, over the bins it covers ($P_k = \\lambda s_k^2$, so the penalty is docs/method.md's $\\lambda \\sum_k s_k^2 z_{ik}^2$). Solved from the normal equations by Cholesky (the matrix is positive definite when every $P_k > 0$); otherwise as ordinary least squares with one extra row $\\sqrt{P_k}$ per template.",
    "inputs": [
     "m_ij",
     "b_j",
@@ -8635,7 +8635,7 @@
   {
    "path": "model",
    "label": "model",
-   "desc": "The templates, learned from the two folds' profiles. Cross-fitting (README): what comes from the other fold only is a cell's bin intercepts $b_j$ and loading values $L_{jk}$, fitted from the other fold's profiles. What uses both folds: the directions $V$ and which templates are kept (from $A^{(0)\\top} A^{(0)} + A^{(1)\\top} A^{(1)}$ and the agreement), and the pseudogroups, clustered on all train cells. A train cell's own calls therefore enter its model through the directions, the kept set and its pseudogroup's membership, though not through the per-bin values it is scored with. Test and holdout cells enter no part of the model.",
+   "desc": "The templates, learned from the two folds' profiles. Cross-fitting (docs/method.md): what comes from the other fold only is a cell's bin intercepts $b_j$ and loading values $L_{jk}$, fitted from the other fold's profiles. What uses both folds: the directions $V$ and which templates are kept (from $A^{(0)\\top} A^{(0)} + A^{(1)\\top} A^{(1)}$ and the agreement), and the pseudogroups, clustered on all train cells. A train cell's own calls therefore enter its model through the directions, the kept set and its pseudogroup's membership, though not through the per-bin values it is scored with. Test and holdout cells enter no part of the model.",
    "collapsed": false,
    "was": [],
    "media": [],

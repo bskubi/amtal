@@ -112,7 +112,7 @@ def settings_text(name: str, reference: Path, base: int, keep: list[str], remove
     unit_line = (f'unit = "{unit}"' if unit else
                  '# unit = "embryo"               # the biological replicate column: most metrics need one')
     return f'''# AMTAL settings made by amtal init. Check them first: amtal check settings.toml
-# Every setting is described in the README ("Settings"); the ones not written here are at their defaults.
+# Every setting is described in the documentation (docs/settings.md); the ones not written here are at their defaults.
 
 [data]
 cells = "cells.tsv"                       # made by init: the metadata plus h5, dataset, split and fold
