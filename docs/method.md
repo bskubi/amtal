@@ -32,8 +32,10 @@
 Note:
 + $\sigma(x) = 1/(1 + e^{-x})$ is the logistic function. Logit is its inverse.
 + A "call" is a binary "methylated or unmethylated" status for a single CG. Each CG has two cytosine positions, one on each strand, and all observations for both cytosines are pooled for the CG. A CG observed multiple times in a single cell is ignored if it had mixed methylation. $n$ is the total number of 100% methylated and 100% unmethylated calls, and $m$ is the count of 100% methylated calls.
-+ Cells are split into train, test, and holdout groups. Many fitting steps are run only on the train cells.
-+ Cells are also split into two folds as a denoising and cross-fitting technique.
++ Cells are split into train, test, and holdout groups. Many fitting steps are run only on the train cells. The groups are read from the cells table's [`split`](settings.md#design-the-experiment) column.
+
++ Cells are also split into two folds as a denoising and cross-fitting technique. The folds are read from the cells table's [`fold`](settings.md#design-the-experiment) column.
+
 + Some steps are similar to one another. We keep the language as similar as possible to keep the similarities obvious. 
 
 #### 1. Pseudogroup step
@@ -46,31 +48,93 @@ Details:
 + $x_{ir}$ also shrinks observed methylation $\frac{m_{ir}}{n_{ir}}$ toward the expected value $q_{ir}$ with 5 pseudocounts.
 + $a_r$ and $h_i$ are fit by alternating Newton steps. The region set effects $a_r$ are fit on the train cells only, using a Normal prior corresponding to 20 pseudocounts at the methylation level pooled over all the training cells' calls in the region sets. $h_i$ is fit with no prior on all the cells.
 
+<details>
+<summary>Code: region-set values and their main effects</summary>
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: region_set_values
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: fit_intercepts
+```
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: cell_intercepts
+```
+
+</details>
 
 **Scale and clip:** Columns of the interaction effects table are z-scored using each column's mean $\mu_r$ and standard deviation $s_r$ over the training cells, then clipped to $\pm10$ standard deviations: $z_{ir} = \operatorname{clip}\big((x_{ir} - \mu_r)/s_r,\,-10,\,10\big)$. Columns that are constant over the training cells are set to 0.
+
+<details>
+<summary>Code: scale and clip</summary>
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: scale
+```
+
+</details>
 
 **Remove nuisance effects:** Experiments can declare biological and nuisance factors. The scaled interaction effects $z_{ir}$ are fit with an additive model of the kept and removed factors. One model is fit per region set. Nuisance factor fitted effects are subtracted from $z_{ir}$. Biological factors are not removed.
 
 Details:
 + Instead of fitting over the cells, the cells having matching factors are averaged, and the factor effects are fit such that each combination of factor values makes an equal contribution to the fit. For region set $r$ and combination $u$, the average $\bar z_{ur}$ is modelled as $\sum_F \beta_{Fr}(u) + \sum_G \gamma_{Gr}(u)$ and fit by ordinary least squares over the combinations. Here $\beta_{Fr}(u)$ is the effect of kept factor $F$ at $u$'s value of that factor, and $\gamma_{Gr}(u)$ is the effect of nuisance factor $G$ at $u$'s value of that factor. Cell $i$'s corrected value is $\tilde z_{ir} = z_{ir} - \sum_G \gamma_{Gr}(i)$, using the effects at cell $i$'s own factor values.
++ Biological (kept) factors are the cells table columns listed in [`keep`](settings.md#design-the-experiment). Nuisance (removed) factors are the columns listed in [`remove`](settings.md#design-the-experiment).
++ [`fit_on`](settings.md#design-the-experiment) can restrict which training cells the factor effects are fit on. Every cell is still corrected.
+
 + Factor effects are fit on the training cells, but removed from all cells.
-+ Some designs need factor effects to be fit within subsets of cells. Such a subset of cells is termed a `fit_within` block.
++ Some designs need factor effects to be fit within subsets of cells. Such a subset of cells is termed a [`fit_within`](settings.md#design-the-experiment) block.
 + AMTAL currently only supports categorical experimental design factors in this step.
+
+<details>
+<summary>Code: removing nuisance effects</summary>
+
+```{literalinclude} ../src/amtal/method/correction.py
+:pyobject: fitting_cells
+```
+
+```{literalinclude} ../src/amtal/method/correction.py
+:pyobject: BlockFit
+```
+
+```{literalinclude} ../src/amtal/method/correction.py
+:pyobject: Correction
+```
+
+</details>
 
 **Cluster into pseudogroups:** PCA is run on the matrix of residuals with nuisance effects removed. Cells are clustered into pseudogroups by their embedding on the leading components.
 
 Details:
 + PCA and K-means are fit on the train cells and applied to all cells. Cells are assigned to the nearest cluster center by Euclidean distance.
-+ The number of pseudogroups and the number of leading components are tuneable.
-+ K-means is run with 10 starts, seeded.
++ The number of pseudogroups ([`pseudogroups`](settings.md#method-the-free-settings-of-the-method), 300 by default) and the number of leading components ([`region_set_pcs`](settings.md#method-the-free-settings-of-the-method), 30 by default) are tuneable.
+
++ K-means is run with 10 starts, seeded by [`seed`](settings.md#run-where-and-how).
+
 + PCA is exact up to 5,000 region sets. If there are more than 5,000 region sets, we use scikit-learn's ARPACK iterative solver.
+
+<details>
+<summary>Code: PCA and k-means</summary>
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: pca
+```
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: kmeans
+```
+
+</details>
+
 #### 2. Template learning step
 
 **Pseudogroup x bin matrix:** Within each of the two folds, let $m_{gj}$ be the methylated calls and $n_{gj}$ the total calls for pseudogroup $g$ in bin $j$, and $w_j$ the number of reference CGs in the bin.
 
 
 Details:
-+ By default, bins are 200bp tiles restarted at adaptive methylation changepoints. 
++ By default, bins are 200bp tiles restarted at adaptive methylation changepoints ([Adaptive windows](adaptive-windows.md)). The tile size and the changepoint rule are set in [`[windows]`](settings.md#windows-the-calls-caches-windows). Setting [`bin_bp`](settings.md#method-the-free-settings-of-the-method) pools these windows into larger tiles. 
+
 + The pseudogroup x bin matrix is built from train cells only.
 + Only bins containing at least 1 reference CG are used.
 
@@ -82,19 +146,58 @@ Details:
 + $R_{gj}$ also shrinks observed methylation $\frac{m_{gj}}{n_{gj}}$ toward the expected value $q_{gj}$ with 5 pseudocounts.
 + $b_j$ and $d_g$ are fit by alternating Newton steps separately within each fold. The bin effects $b_j$ are fit using a Normal prior corresponding to 20 pseudocounts at the fold's pooled genome-wide methylation level over all pseudogroups and bins. $d_g$ is fit with no prior, then centered to mean 0.
 
+<details>
+<summary>Code: bin and pseudogroup main effects, residuals</summary>
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: fit_intercepts
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: _residuals
+```
+
+</details>
+
 **Centered, weighted residuals:** Subtract the $w$-weighted mean over the bins from each pseudogroup residual: $\tilde R_{gj} = R_{gj} - \sum_{j'} w_{j'} R_{gj'} / \sum_{j'} w_{j'}$. Then $A = \tilde R\,\operatorname{diag}(\sqrt{w})$ scales each bin's column by $\sqrt{w_j}$, one per fold: $A_0$, $A_1$.
 
 **Directions:** Let the directions $V$ be the eigenvectors of the pseudogroups x pseudogroups matrix $A_0 A_0^\top + A_1 A_1^\top$, ordered by eigenvalue, largest first. Equivalently, they are the left singular vectors of the stacked matrix $[A_0\ A_1]$. Each direction is a set of weights over the $G$ pseudogroups.
 
 
 Details:
-+ The number of directions is the smallest of the config option `max_templates` (400 by default), $G/2$ rounded down, and $G - 1$, where $G$ is the number of pseudogroups. The $G - 1$ limit is because the bin main effects leave each bin's residuals summing to near 0 over the pseudogroups, so the last direction is unimportant.
++ The number of directions is the smallest of the config option [`max_templates`](settings.md#method-the-free-settings-of-the-method) (400 by default), $G/2$ rounded down, and $G - 1$, where $G$ is the number of pseudogroups. The $G - 1$ limit is because the bin main effects leave each bin's residuals summing to near 0 over the pseudogroups, so the last direction is unimportant.
 
-**Methylation templates:** The fold agreement $\rho_k$ of direction $k$ is the cosine similarity of $A_0^\top v_k$ and $A_1^\top v_k$, with $v_k$ the $k$-th column of the directions matrix $V$. Directions with $\rho_k$ of at least `agreement_min` are retained in the kept directions matrix $V_{\text{kept}}$. The methylation templates for a fold are $L = \tilde R^\top V_{\text{kept}}$, a bins x templates matrix with entries $L_{jk}$.
+**Methylation templates:** The fold agreement $\rho_k$ of direction $k$ is the cosine similarity of $A_0^\top v_k$ and $A_1^\top v_k$, with $v_k$ the $k$-th column of the directions matrix $V$. Directions with $\rho_k$ of at least [`agreement_min`](settings.md#method-the-free-settings-of-the-method) are retained in the kept directions matrix $V_{\text{kept}}$. The methylation templates for a fold are $L = \tilde R^\top V_{\text{kept}}$, a bins x templates matrix with entries $L_{jk}$.
 
 Details:
-+ The direction with the highest $\rho_k$ is always kept, even if none reach `agreement_min`.
++ The direction with the highest $\rho_k$ is always kept, even if none reach [`agreement_min`](settings.md#method-the-free-settings-of-the-method).
 + The **model** for a fold is its bin main effects $b_j$ and its methylation templates $L$.
+
+<details>
+<summary>Code: centering, directions, fold agreement and templates</summary>
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: fit
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: _centre_part
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: _gram_part
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: _agreement_part
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: _loadings_part
+```
+
+</details>
+
 #### 3. Fitting step
 
 **Fitting cells to methylation templates.** Cell $i$ is cross-fitted on the model of the fold it does not belong to. Let $m_{ij}$ be the methylated calls and $n_{ij}$ the total calls for cell $i$ in bin $j$. Its level $c_i$ solves $\sum_j n_{ij}\,\sigma(b_j + c_i) = \sum_j m_{ij}$. Its coefficients $z_i$ minimize:
@@ -102,15 +205,51 @@ Details:
 
 $$\sum_j n_{ij}\Big(\frac{m_{ij}}{n_{ij}} - \sigma(b_j + c_i) - \sum_k z_{ik} L_{jk}\Big)^2 + \lambda \sum_k s_k^2 z_{ik}^2,$$
 
-with $s_k$ the standard deviation of the loadings of template $k$ over all bins, and $\lambda$ is the `ridge` hyperparameter. The $z_{ik}$ are the coefficients that, after the post-processing below, become the final embedding for cell $i$.
+with $s_k$ the standard deviation of the loadings of template $k$ over all bins, and $\lambda$ is the [`ridge`](settings.md#method-the-free-settings-of-the-method) hyperparameter. The $z_{ik}$ are the coefficients that, after the post-processing below, become the final embedding for cell $i$.
 
 Detail:
 + $c_i$ is found by Newton steps, stopping when $c_i$ changes by less than $10^{-10}$. The root is kept inside an interval that narrows at every step. A Newton step that would land outside that interval is replaced by the interval's midpoint.
 + Only bins that have calls are included in the fit.
 
+<details>
+<summary>Code: a cell's level and coefficients</summary>
 
-**Scale, clip, and scale by fold agreement:** Columns of the cell coefficients table are z-scored using each column's mean $\mu_k$ and standard deviation $t_k$ over the training cells, then clipped to $\pm10$ standard deviations. Columns that are constant over the training cells are set to 0. Finally, each column $k$ is multiplied by a power of fold agreement for direction $k$: $e_{ik} = \operatorname{clip}\big((z_{ik} - \mu_k)/t_k,\,-10,\,10\big)\,\max(\rho_k, 0)^{p}$, with $p$ the `agreement_power` setting (0.75 by default). This sets column $k$ to 0 if the corresponding direction has negative or 0 agreement.
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: cell_level
+```
 
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: coefficients
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: ridge_solve
+```
+
+```{literalinclude} ../src/amtal/method/templates.py
+:pyobject: ridge_penalty
+```
+
+</details>
+
+**Scale, clip, and scale by fold agreement:** Columns of the cell coefficients table are z-scored using each column's mean $\mu_k$ and standard deviation $t_k$ over the training cells, then clipped to $\pm10$ standard deviations. Columns that are constant over the training cells are set to 0. Finally, each column $k$ is multiplied by a power of fold agreement for direction $k$: $e_{ik} = \operatorname{clip}\big((z_{ik} - \mu_k)/t_k,\,-10,\,10\big)\,\max(\rho_k, 0)^{p}$, with $p$ the [`agreement_power`](settings.md#method-the-free-settings-of-the-method) setting (0.75 by default). This sets column $k$ to 0 if the corresponding direction has negative or 0 agreement.
+
+<details>
+<summary>Code: scaling, weighting and correcting the coefficients</summary>
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: prepare
+```
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: agreement_weight
+```
+
+```{literalinclude} ../src/amtal/method/embedding.py
+:pyobject: weigh
+```
+
+</details>
 
 **Remove nuisance effects:** Experiments can declare biological and nuisance factors. The scaled and weighted coefficients $e_{ik}$ are fit with an additive model of the kept and removed factors. One model is fit per template. Nuisance factor fitted effects are subtracted from $e_{ik}$. Biological factors are not removed.
 
@@ -119,7 +258,7 @@ Details:
 + Instead of fitting over the cells, the cells having matching factors are averaged, and the factor effects are fit such that each combination of factor values makes an equal contribution to the fit. For template $k$ and combination $u$, the average $\bar e_{uk}$ is modelled as $\sum_F \beta_{Fk}(u) + \sum_G \gamma_{Gk}(u)$ and fit by ordinary least squares over the combinations. Here $\beta_{Fk}(u)$ is the effect of kept factor $F$ at $u$'s value of that factor, and $\gamma_{Gk}(u)$ is the effect of nuisance factor $G$ at $u$'s value of that factor. Cell $i$'s corrected value is $\tilde e_{ik} = e_{ik} - \sum_G \gamma_{Gk}(i)$, using the effects at cell $i$'s own factor values.
 
 + Factor effects are fit on the training cells, but removed from all cells.
-+ Some designs need factor effects to be fit within subsets of cells. Such a subset of cells is termed a `fit_within` block.
++ Some designs need factor effects to be fit within subsets of cells. Such a subset of cells is termed a [`fit_within`](settings.md#design-the-experiment) block.
 + AMTAL currently only supports categorical experimental design factors in this step.
 
 **Cell embedding:** After removing nuisance effects, the transformed coefficients for cell $i$, $\tilde e_{ik}$, are the embedding coordinates for the cell.
